@@ -1,6 +1,6 @@
 {% extends "tradchat.html" %}
 
-{% block title %}TradChat — Policies{% endblock %}
+{% block title %}{{ APP_NAME }} — Policies{% endblock %}
 
 {% block styles %}
 <link rel="stylesheet" href="/static/css/policy.css">
@@ -12,8 +12,8 @@
     
     <!-- Header Block -->
     <header class="policy-header">
-      <h1 class="policy-title">Tradchat policies</h1>
-      <p class="policy-subtitle">A few shared guidelines for our time together on TradChat.</p>
+      <h1 class="policy-title">{{ APP_NAME }} policies</h1>
+      <p class="policy-subtitle">A few shared guidelines for our time together on {{ APP_NAME }}.</p>
     </header>
 
     <!-- Policy List -->
@@ -50,8 +50,8 @@
       <article class="policy-item">
         <span class="policy-num-badge">04</span>
         <div class="policy-content">
-          <h2 class="policy-item-title">Who TradChat is for</h2>
-          <p class="policy-item-text">TradChat is for traditional, traditional Catholic children only (no Stay-at-Home or Novus Ordo)</p>
+          <h2 class="policy-item-title">Who {{ APP_NAME }} is for</h2>
+          <p class="policy-item-text">{{ APP_NAME }} is for traditional, traditional Catholic children only (no Stay-at-Home or Novus Ordo)</p>
         </div>
       </article>
 
@@ -62,7 +62,7 @@
       <div class="policy-contact-block">
         <span class="policy-contact-heading">Questions, concerns or problems?</span>
         <span class="policy-contact-desc">
-          Contact us at <a href="mailto:tradchatforkids@gmail.com" class="policy-contact-link">tradchatforkids@gmail.com</a>
+          Contact us at <a href="mailto:{{ CONTACT_EMAIL }}" class="policy-contact-link">{{ CONTACT_EMAIL }}</a>
         </span>
       </div>
 

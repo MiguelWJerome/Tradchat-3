@@ -1,6 +1,6 @@
 {% extends "tradchat.html" %}
 
-{% block title %}TradChat - News{% endblock %}
+{% block title %}{{ APP_NAME }} - News{% endblock %}
 
 {% block styles %}
 <style>
@@ -297,7 +297,7 @@
 <div class="news-container">
   <!-- Header -->
   <div class="news-header">
-    <h1 class="news-header-title">TradChat News</h1>
+    <h1 class="news-header-title">{{ APP_NAME }} News</h1>
     <p class="news-header-sub">Stay updated with official platform announcements, guides, and community news</p>
   </div>
 
@@ -377,7 +377,7 @@
     const overlay = document.getElementById('articleModalOverlay');
     overlay.classList.remove('active');
     document.body.style.overflow = '';
-    window.history.pushState({}, 'TradChat News', '/news/');
+    window.history.pushState({}, '{{ APP_NAME }} News', '/news/');
   }
 
   function handleOverlayClick(event) {

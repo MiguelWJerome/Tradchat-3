@@ -1,6 +1,6 @@
 {% extends "tradchat.html" %}
 
-{% block title %}TradChat — Settings{% endblock %}
+{% block title %}{{ APP_NAME }} — Settings{% endblock %}
 
 {% block styles %}
 <link rel="stylesheet" href="/static/css/settings.css" />
@@ -48,7 +48,7 @@
           <div class="profile-business-card">
             <div class="pbc-left">
               <div class="avatar-circle">
-                <img src="/static/profile-pictures/{{ username }}.png"
+                <img src="{{ AVATAR_URL_PREFIX }}/{{ username }}.png"
                   onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" alt="Avatar"
                   class="avatar-img" />
                 <i class="fa-solid fa-xmark placeholder-x" style="display: none;"></i>
@@ -133,7 +133,7 @@
           <div class="feed-composer-card">
             <div class="composer-top-row">
               <a href="/profile/{{ username }}/" class="composer-avatar-link" title="View your profile">
-                <img src="/static/profile-pictures/{{ username }}.png" onerror="this.src='/static/graphics/defaultMale.png'" alt="{{ username }}" class="composer-avatar" style="cursor: pointer;">
+                <img src="{{ AVATAR_URL_PREFIX }}/{{ username }}.png" onerror="this.src='/static/graphics/defaultMale.png'" alt="{{ username }}" class="composer-avatar" style="cursor: pointer;">
               </a>
               <textarea id="composerText" class="composer-textarea" placeholder="Share a photo, video, or update with your friends..."></textarea>
             </div>

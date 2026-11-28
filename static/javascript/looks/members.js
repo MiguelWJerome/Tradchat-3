@@ -177,7 +177,7 @@ window.renderMembers = function (members) {
         
         <!-- Avatar Section with optional gold star badge -->
         <div class="member-avatar-wrap" data-username="${member.username}">
-          <img src="/static/profile-pictures/${member.username}.png" 
+          <img src="${window.APP_CONFIG.avatarBaseUrl}/${member.username}.png" 
                class="member-avatar" 
                alt="${member.first_name}'s avatar"
                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />

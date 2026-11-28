@@ -313,7 +313,7 @@ document.body.onclick = function () {
 
         // Column 1: Avatar + Username
         let $col1 = $('<div>').addClass('member-username-col').css({ 'display': 'flex', 'align-items': 'center', 'gap': '10px' });
-        $col1.append($('<img>').attr('src', '/static/profile-pictures/' + member.username + '.png')
+        $col1.append($('<img>').attr('src', window.APP_CONFIG.avatarBaseUrl + '/' + member.username + '.png')
           .css({ 'width': '35px', 'height': '35px', 'border-radius': '50%', 'object-fit': 'cover' })
           .on('error', function () { $(this).attr('src', '/static/graphics/defaultMale.png'); }));
         $col1.append($('<span>').text(member.username));
@@ -770,7 +770,7 @@ document.body.onclick = function () {
 
       // Find the avatar from the wrapper (or use a default)
       // If your app passes the avatar URL into this function, use that instead.
-      const avatarUrl = myself ? "/static/profile-pictures/me.png" : "/static/profile-pictures/" + username + ".png";
+      const avatarUrl = myself ? (window.APP_CONFIG.avatarBaseUrl + "/me.png") : (window.APP_CONFIG.avatarBaseUrl + "/" + username + ".png");
 
       // --- 1. Fix "Invalid Date" & Parse ---
       // We force the string into ISO format: yyyy-mm-ddThh:mm:ssZ
@@ -1153,7 +1153,7 @@ document.body.onclick = function () {
         if (myself) $msg.addClass("own");
 
         var $avatar = $("<img>").addClass("message__avatar")
-          .attr("src", "/static/profile-pictures/" + username + ".png")
+          .attr("src", window.APP_CONFIG.avatarBaseUrl + "/" + username + ".png")
           .attr("data-username", username)
           .css({ "border": "2px solid black" })  // Always black outline
           .on("error", function () { $(this).attr("src", "/static/graphics/defaultMale.png"); });
@@ -1539,7 +1539,7 @@ document.body.onclick = function () {
       // Safety check: find data from the target
       const originalText = messageExists ? ($targetBubble.attr('data-message-text') || "...") : "...";
       const originalUser = messageExists ? $targetBubble.attr('aria-username') : "...";
-      const avatarSrc = `/static/profile-pictures/${originalUser}.png`;
+      const avatarSrc = `${window.APP_CONFIG.avatarBaseUrl}/${originalUser}.png`;
 
       // Create the reply container — use .text() for user data to prevent HTML injection
       const $container = $(`
@@ -1631,7 +1631,7 @@ document.body.onclick = function () {
 
       // Pull the stamped data we set in appendMessage
       const user = $target.attr('aria-username');
-      const avatar = `/static/profile-pictures/${user}.png`;
+      const avatar = `${window.APP_CONFIG.avatarBaseUrl}/${user}.png`;
       const text = $target.attr('data-message-text') || "...";
 
       const $bar = $('#reply-preview-bar');

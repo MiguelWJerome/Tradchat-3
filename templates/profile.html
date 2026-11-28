@@ -1,6 +1,6 @@
 {% extends "tradchat.html" %}
 
-{% block title %}TradChat — {{ profile_username }}'s Profile{% endblock %}
+{% block title %}{{ APP_NAME }} — {{ profile_username }}'s Profile{% endblock %}
 
 {% block styles %}
 <link rel="stylesheet" href="/static/css/profile.css" />
@@ -19,7 +19,7 @@
         <i class="fa-solid fa-chevron-left"></i>
       </button>
       <div class="profile-avatar-circle">
-        <img src="/static/profile-pictures/{{ profile_username }}.png" 
+        <img src="{{ AVATAR_URL_PREFIX }}/{{ profile_username }}.png" 
              alt="{{ first_name }}'s Profile Picture"
              class="profile-avatar-img" 
              onerror="this.src='/static/graphics/{{ default_avatar }}';" />
@@ -107,7 +107,7 @@
           <div class="mutuals-list">
             {% for m in mutuals %}
             <div class="mutual-avatar" title="{{ m.first_name }} {{ m.last_name }} ({{ m.username }})" onclick="window.location.href='/profile/{{ m.username }}/'">
-              <img src="/static/profile-pictures/{{ m.username }}.png" class="mutual-avatar-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+              <img src="{{ AVATAR_URL_PREFIX }}/{{ m.username }}.png" class="mutual-avatar-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
               <img src="/static/graphics/default{% if m.gender == 'female' %}Female{% else %}Male{% endif %}.png" class="mutual-avatar-img" style="display: none;" alt="default avatar" />
             </div>
             {% else %}

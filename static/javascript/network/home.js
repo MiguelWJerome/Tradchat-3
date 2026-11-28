@@ -194,7 +194,7 @@ function recv(message) {
 
             createChatRoomOption(dmId, otherUsername, `${dm['first_name']} ${dm['last_name']}`, function () {
                 switch_dm(otherUsername);
-            }, `/static/profile-pictures/${otherUsername}.png`, isUnread, true, (dmId === ROOM));
+            }, `${window.APP_CONFIG.avatarBaseUrl}/${otherUsername}.png`, isUnread, true, (dmId === ROOM));
         }
     }
     else if (msg[0] === 'Fetch Special Reply Message') {
@@ -207,7 +207,7 @@ function recv(message) {
             const $previewText = $indicator.find('.reply-preview-text');
             $previewText.text(message.message);
             if (message.deleted) $previewText.css({ "font-style": "italic", "color": "#777" });
-            $indicator.find('.reply-avatar').attr('src', `/static/profile-pictures/${message.username}.png`);
+            $indicator.find('.reply-avatar').attr('src', `${window.APP_CONFIG.avatarBaseUrl}/${message.username}.png`);
         }
     }
     else if (msg[0] === 'Fetch Special Reply Messages') {
@@ -435,7 +435,6 @@ function switch_dm(dm_username) {
 window.emitCreateRoom = function (roomname, description, emoji, roomtype) {
     cl.send(JSON.stringify(['Create Room', {
         'username': username,
-        'password': password,
         'roomname': roomname,
         'description': description,
         'emoji': emoji,
@@ -459,7 +458,7 @@ sendButton.addEventListener('click', function () {
                 IDs.push(item); // Direct URL (GIPHY)
             } else {
                 const randomID = Math.floor(Math.random() * 9000000000 + 1000000000);
-                const uploadID = username + password + randomID + "_" + index;
+                const uploadID = username + "_" + randomID + "_" + index;
                 IDs.push(uploadID);
                 imagesToUpload.push({ 'id': uploadID, 'image': item });
             }
@@ -469,7 +468,7 @@ sendButton.addEventListener('click', function () {
 
     cl.send(JSON.stringify(['Message', {
         'setting': setting, 'room': ROOM, 'username': username,
-        'password': password, 'time-stamp': Date(),
+        'time-stamp': Date(),
         'message': chatInput.value, 'reply-index': currentreply_id,
         'upload': uploadData
     }]));
@@ -480,8 +479,7 @@ sendButton.addEventListener('click', function () {
                 cl.send(JSON.stringify(['Image Upload', {
                     'upload_id': item.id,
                     'image': item.image,
-                    'username': username,
-                    'password': password
+                    'username': username
                 }]));
             });
         }, 200);

@@ -1,3 +1,14 @@
+window.APP_CONFIG = (function () {
+    const ds = (typeof document !== 'undefined' && document.body && document.body.dataset) ? document.body.dataset : {};
+    const instanceId = ds.instanceId || 'tradchat';
+    return {
+        appName: ds.appName || 'TradChat',
+        instanceId: instanceId,
+        uploadBaseUrl: ds.uploadBase || ('/static/uploads/' + instanceId),
+        avatarBaseUrl: ds.avatarBase || ('/static/uploads/' + instanceId + '/profile-pictures')
+    };
+})();
+
 function Alert(message, callback = function () { }, shouldFlyUp = false, width = 380, height = 300, border = 5) {
     // Determine if device is mobile
     const isOnPhone = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;

@@ -280,6 +280,7 @@ finish publish on the admin page
 make the block gaming parental control works and make parental control "block media" also block posts once posts are made
 promote people past a stage when you're choosing room roles
 standerize sans serif on chat platofrm by default and they can change
+MAKE COPPA REGUlATIONS (if child is under 13... he must hve explict parental consent)
 
 
 RELEASE TRADCHAT
@@ -287,13 +288,13 @@ RELEASE TRADCHAT
 
 POST RELEASE: 
 
+MAKE IT ALL PHONE AND MOBILE COMPATIBLE
 make feature suggestion page
 make a feature approval page (from the suggestions)
 make a better post-algorithm
 private tradchat repo for real app and then resume one with gitirngore for user information
 Make old games from tc2 work
 get video calls working
-MAKE IT ALL PHONE AND MOBILE COMPATIBLE
 Set up the guild system
 set up trophies and awards
 think about having the parents control parental locks with a code

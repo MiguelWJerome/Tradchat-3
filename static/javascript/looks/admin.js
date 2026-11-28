@@ -710,7 +710,7 @@
                 row.style.border = '1px solid rgba(0, 0, 0, 0.05)';
                 row.innerHTML = `
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <img src="/static/profile-pictures/${u}.png" onerror="this.onerror=null; this.src='/static/graphics/defaultMale.png';" style="width: 26px; height: 26px; border-radius: 50%; object-fit: cover;" />
+                        <img src="${window.APP_CONFIG.avatarBaseUrl}/${u}.png" onerror="this.onerror=null; this.src='/static/graphics/defaultMale.png';" style="width: 26px; height: 26px; border-radius: 50%; object-fit: cover;" />
                         <span style="font-size: 0.9rem; font-weight: 600;">${u}</span>
                     </div>
                     <button type="button" class="btn-icon" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: none; border: none; cursor: pointer;" onclick="removeRestrictedUser('${u}')">
@@ -843,7 +843,7 @@
                     document.getElementById('az-target-name').innerText = username;
                     const pfpImg = document.getElementById('az-target-pfp');
                     if (pfpImg) {
-                        pfpImg.src = `/static/profile-pictures/${username}.png`;
+                        pfpImg.src = `${window.APP_CONFIG.avatarBaseUrl}/${username}.png`;
                     }
                     const statusBadge = document.getElementById('az-target-status');
                     if (statusBadge) {
@@ -861,7 +861,7 @@
                     document.getElementById('pl-target-name').innerText = username;
                     const pfpImg = document.getElementById('pl-target-pfp');
                     if (pfpImg) {
-                        pfpImg.src = `/static/profile-pictures/${username}.png`;
+                        pfpImg.src = `${window.APP_CONFIG.avatarBaseUrl}/${username}.png`;
                     }
                     const statusBadge = document.getElementById('pl-target-status');
                     if (statusBadge) {
@@ -1355,7 +1355,7 @@
                 if (activeConvoType === 'dms') {
                     div.innerHTML = `
                         <div style="display: flex; align-items: center; gap: 8px;">
-                            <img class="adv-user-avatar" src="/static/profile-pictures/${chat.username}.png" onerror="this.onerror=null; this.src='/static/graphics/defaultMale.png';" style="width: 24px; height: 24px; margin-right: 0;">
+                            <img class="adv-user-avatar" src="${window.APP_CONFIG.avatarBaseUrl}/${chat.username}.png" onerror="this.onerror=null; this.src='/static/graphics/defaultMale.png';" style="width: 24px; height: 24px; margin-right: 0;">
                             <span style="font-weight: 600;">@${chat.username}</span>
                         </div>
                     `;

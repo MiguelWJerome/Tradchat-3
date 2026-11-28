@@ -22,6 +22,7 @@ import colorsys
 from PIL import Image, ImageOps 
 import re
 import requests
+import config
 
 def clean_keyword(kw):
     """Lowercase, remove punctuation and leading/trailing spaces."""
@@ -151,50 +152,128 @@ def check_credentials(username, password):
     return False
 
 
+def _execute_room_messages_join(room_name, where_clause="", order_clause="m.id DESC", params=()):
+    """Fetch room messages joined with author username, restrictions, and min/max bounds in one SQL query."""
+    lock = room_dict[room_name]['lock']
+    db_path = room_dict[room_name]['file_path']
+    sql = f"""
+        SELECT
+            m.id,
+            m.user_id,
+            m.message,
+            m.timestamp,
+            m.reply_id,
+            m.upload,
+            m.reactions,
+            m.deleted,
+            a.username,
+            a.pl_restricted_users,
+            bounds.min_id,
+            bounds.max_id
+        FROM messages m
+        LEFT JOIN acc_db.accounts a ON m.user_id = a.id
+        CROSS JOIN (SELECT MIN(id) AS min_id, MAX(id) AS max_id FROM messages) bounds
+        {where_clause}
+        ORDER BY {order_clause}
+        LIMIT ?
+    """
+    with lock:
+        with sqlite3.connect(db_path) as conn:
+            conn.execute("ATTACH DATABASE 'accounts.db' AS acc_db;")
+            cursor = conn.cursor()
+            cursor.execute(sql, params)
+            return cursor.fetchall()
+
+
+def _batch_resolve_reaction_usernames(raw_rows):
+    """Pre-warm id_to_accounts_dict for all reaction user IDs in a single query."""
+    missing_ids = set()
+    for row in raw_rows:
+        parsed = parse_reactions_ids(row[6])
+        for ids in parsed.values():
+            for uid_str in ids:
+                try:
+                    uid = int(uid_str)
+                    if uid not in id_to_accounts_dict:
+                        missing_ids.add(uid)
+                except (ValueError, TypeError):
+                    pass
+    if missing_ids:
+        placeholders = ",".join(["?"] * len(missing_ids))
+        rows = db_sql(
+            f"SELECT id, username FROM accounts WHERE id IN ({placeholders});",
+            'accounts',
+            params=list(missing_ids),
+            chat_room=False
+        )
+        if rows:
+            for uid, uname in rows:
+                id_to_accounts_dict[uid] = uname
+
+
 def fetch_room_messages(room_name, limit, offset, underhead, username=None):
     messages = []
     lastTimeStamp = False
-    
+
     if offset == -1 and username:
         user_id = find_account_id_or_password_or_gender(username, 'id')
         last_read_entry = db_sql("""SELECT last_viewed FROM last_read WHERE user_id = ? AND target_id = ? AND is_dm = 0;""", 'last_read', params=[user_id, room_name], chat_room=False)
         lv = last_read_entry[0][0] if last_read_entry else '1970-01-01 00:00:00'
-        
+
         fum = db_sql("SELECT id FROM messages WHERE timestamp > ? ORDER BY id ASC LIMIT 1;", room_name, params=[lv], chat_room=True)
         if fum:
             lastTimeStamp = lv
             fum_id = fum[0][0]
             half = limit // 2
-            
-            before_msgs = db_sql("SELECT id, user_id, message, timestamp, reply_id, upload, reactions, deleted FROM messages WHERE id < ? ORDER BY id DESC LIMIT ?", room_name, params=[fum_id, half], chat_room=True)
+
+            before_msgs = _execute_room_messages_join(room_name, "WHERE m.id < ?", "m.id DESC", (fum_id, half))
             before_msgs.reverse()
-            after_msgs = db_sql("SELECT id, user_id, message, timestamp, reply_id, upload, reactions, deleted FROM messages WHERE id >= ? ORDER BY id ASC LIMIT ?", room_name, params=[fum_id, limit - half], chat_room=True)
-            
+            after_msgs = _execute_room_messages_join(room_name, "WHERE m.id >= ?", "m.id ASC", (fum_id, limit - half))
             raw_messages = before_msgs + after_msgs
         else:
-            raw_messages = db_sql("""SELECT id, user_id, message, timestamp, reply_id, upload, reactions, deleted FROM messages ORDER BY id DESC LIMIT ?""", room_name, params=[limit], chat_room=True)
+            raw_messages = _execute_room_messages_join(room_name, "", "m.id DESC", (limit,))
     else:
         if underhead:
-            raw_messages = db_sql("""SELECT id, user_id, message, timestamp, reply_id, upload, reactions, deleted FROM messages WHERE id > ? ORDER BY id DESC LIMIT ?""", room_name, params=[offset, limit], chat_room=True)
+            raw_messages = _execute_room_messages_join(room_name, "WHERE m.id > ?", "m.id DESC", (offset, limit))
         else:
             if offset == -1:
-                raw_messages = db_sql("""SELECT id, user_id, message, timestamp, reply_id, upload, reactions, deleted FROM messages ORDER BY id DESC LIMIT ?""", room_name, params=[limit], chat_room=True)
+                raw_messages = _execute_room_messages_join(room_name, "", "m.id DESC", (limit,))
             else:
-                raw_messages = db_sql("""SELECT id, user_id, message, timestamp, reply_id, upload, reactions, deleted FROM messages WHERE id < ? ORDER BY id DESC LIMIT ?""", room_name, params=[offset, limit], chat_room=True)    
+                raw_messages = _execute_room_messages_join(room_name, "WHERE m.id < ?", "m.id DESC", (offset, limit))
 
+    _batch_resolve_reaction_usernames(raw_messages)
+    is_viewing_admin = is_admin(username) if username else False
+    viewer_restricted = set(get_restricted_users(username)) if (username and not is_viewing_admin) else set()
+
+    min_id = None
+    max_id = None
     for t in raw_messages:
+        author_username = t[8]
+        if t[1] is not None and author_username:
+            id_to_accounts_dict[t[1]] = author_username
+        min_id = t[10]
+        max_id = t[11]
+
         message = {}
         message['id'] = t[0]
-        message['username'] = find_username_from_id(t[1])
-        
+        message['username'] = author_username
+
         # Soft-delete masking: If deleted, hide content and upload
         if t[7]: # t[7] is 'deleted'
             message['message'] = "(message has been deleted)"
             message['upload'] = ""
             t_deleted = t[7]
         else:
-            is_viewing_admin = is_admin(username)
-            if username and is_dm_restricted(username, message['username']) and not is_viewing_admin:
+            author_restricted = set(u.strip().lower() for u in split(t[9])) if t[9] else set()
+            is_restricted = (
+                bool(username)
+                and not is_viewing_admin
+                and (
+                    (author_username and author_username.lower() in viewer_restricted)
+                    or (username.lower() in author_restricted)
+                )
+            )
+            if is_restricted:
                 message['message'] = "(this message was blocked by your parental restriction)"
                 message['upload'] = ""
                 t_deleted = 1
@@ -202,7 +281,7 @@ def fetch_room_messages(room_name, limit, offset, underhead, username=None):
                 message['message'] = t[2]
                 message['upload'] = t[5]
                 t_deleted = t[7]
-            
+
         message['timestamp'] = t[3]
         message['reply_id'] = t[4]
         message['reactions'] = get_reactions_with_usernames(t[6])
@@ -212,26 +291,19 @@ def fetch_room_messages(room_name, limit, offset, underhead, username=None):
     if not (offset == -1 and username and lastTimeStamp is not False):
         if offset == -1 or underhead:
             messages.reverse()
-    
+
     at_bottom = True
-    if messages:
-        max_id_row = db_sql("SELECT MAX(id) FROM messages;", room_name, chat_room=True)
-        if max_id_row and max_id_row[0][0] is not None:
-            max_id = max_id_row[0][0]
-            current_max_id = max(m['id'] for m in messages)
-            at_bottom = (current_max_id >= max_id)
-    
+    if messages and max_id is not None:
+        current_max_id = max(m['id'] for m in messages)
+        at_bottom = (current_max_id >= max_id)
+
     at_top = True
-    min_id_row = db_sql("SELECT MIN(id) FROM messages;", room_name, chat_room=True)
-    if min_id_row and min_id_row[0][0] is not None:
-        min_id = min_id_row[0][0]
+    if min_id is not None:
         if messages:
             current_min_id = min(m['id'] for m in messages)
             at_top = (current_min_id <= min_id)
         else:
             at_top = False
-    else:
-        at_top = True
 
     return messages, lastTimeStamp, at_bottom, at_top
 
@@ -336,6 +408,21 @@ def fetch_dm_messages(dm_string, username, limit, offset, underhead):
 accounts_dict = {}
 id_to_accounts_dict = {}
 sid_to_room_state = {}
+sid_to_user = {}
+
+def authenticate_socket_user(sid, data=None):
+    """Authenticate a Socket.IO caller via server-side session mapping (or internal system SID)."""
+    if sid == 'SERVER_SYSTEM_SID' and isinstance(data, dict):
+        sys_user = data.get('username')
+        sys_pass = data.get('password')
+        if sys_user == 'Server' and check_credentials(sys_user, sys_pass):
+            return True, 'Server', find_account_id_or_password_or_gender('Server', 'id')
+        return False, None, None
+
+    user_info = sid_to_user.get(sid)
+    if user_info:
+        return True, user_info['username'], user_info['user_id']
+    return False, None, None
 
 def process_room_leave(sid):
     if sid in sid_to_room_state:
@@ -540,7 +627,7 @@ def get_dm_conversation_meta(dm_string, current_username):
         'title': 'All friendships start somewhere.',
         'partner_name': partner_full_name,
         'partner_username': partner_username,
-        'partner_pfp': f'/static/profile-pictures/{partner_username}.png',
+        'partner_pfp': f'{config.AVATAR_URL_PREFIX}/{partner_username}.png',
         'date': formatted_date,
         'subtext': f"Conversation with {partner_full_name} • Started {formatted_date}"
     }
@@ -711,8 +798,26 @@ def get_reactions_with_usernames(reaction_str):
 # Create application and Server
 
 app = Flask(__name__)
-app.secret_key = secrets.token_hex(64)
-Server = SocketIO(app, max_http_buffer_size=50 * 1024 * 1024)
+app.secret_key = config.FLASK_SECRET_KEY
+app.config['SESSION_COOKIE_NAME'] = config.SESSION_COOKIE_NAME
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+_socketio_kwargs = {"max_http_buffer_size": 50 * 1024 * 1024}
+if config.REDIS_URL:
+    _socketio_kwargs["message_queue"] = config.REDIS_URL
+if config.SOCKETIO_ASYNC_MODE:
+    _socketio_kwargs["async_mode"] = config.SOCKETIO_ASYNC_MODE
+Server = SocketIO(app, **_socketio_kwargs)
+
+def sio_room_key(room_id):
+    """Prefix Socket.IO room names with INSTANCE_ID so instances never cross-broadcast."""
+    if not room_id:
+        return room_id
+    prefix = f"{config.INSTANCE_ID}:room:"
+    room_str = str(room_id)
+    if room_str.startswith(prefix):
+        return room_str
+    return f"{prefix}{room_str}"
 
 @app.context_processor
 def inject_admin_status():
@@ -730,7 +835,16 @@ def inject_admin_status():
         pl_res = db_sql("SELECT pl_block_media FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
         if pl_res and pl_res[0] and bool(pl_res[0][0]):
             pl_block_media = True
-    return dict(is_admin_user=is_admin_user, has_unseen_actions=has_unseen_actions, pl_block_media=pl_block_media)
+    return dict(
+        is_admin_user=is_admin_user,
+        has_unseen_actions=has_unseen_actions,
+        pl_block_media=pl_block_media,
+        APP_NAME=config.APP_NAME,
+        INSTANCE_ID=config.INSTANCE_ID,
+        CONTACT_EMAIL=config.CONTACT_EMAIL,
+        UPLOAD_URL_PREFIX=config.UPLOAD_URL_PREFIX,
+        AVATAR_URL_PREFIX=config.AVATAR_URL_PREFIX,
+    )
 
 
 
@@ -1163,7 +1277,7 @@ def get_location_data(ip):
         # Note: For local development, ip might be '127.0.0.1', ipapi will return info for the server's public IP
         # If IP is local, ipapi will use the request's origin IP.
         url = f"https://ipapi.co/{ip}/json/" if ip != '127.0.0.1' else "https://ipapi.co/json/"
-        response = requests.get(url, timeout=5, headers={'User-Agent': 'Tradchat-App'})
+        response = requests.get(url, timeout=5, headers={'User-Agent': f'{config.APP_NAME}-App'})
         if response.status_code == 200:
             data = response.json()
             return {
@@ -1254,7 +1368,7 @@ def post_server_message(room, text):
     }
     fake_msg = json.dumps(['Message', fake_data])
     # Use a dummy sid for the server message
-    Thread(target=Recv, args=(fake_msg, 'SERVER_SYSTEM_SID')).start()
+    Server.start_background_task(Recv, fake_msg, 'SERVER_SYSTEM_SID')
 
 room_dict = {'mainroom': {'file_path': 'mainroom.db', 'lock': Lock()}}
 
@@ -1424,6 +1538,7 @@ def index():
 
         if check_credentials(username, password):   
             session['username'] = username
+            session['user_id'] = find_account_id_or_password_or_gender(username, 'id')
             session['password'] = find_account_id_or_password_or_gender(username, 'password', RGS=True)
 
             return redirect('/home/')
@@ -1442,6 +1557,7 @@ def computer_log_into_server():
 
         if check_credentials(username, password):
             session['username'] = username
+            session['user_id'] = find_account_id_or_password_or_gender(username, 'id')
             session['password'] = find_account_id_or_password_or_gender(username, 'password', RGS=True)
             return redirect('/home/')
         else:
@@ -1516,7 +1632,7 @@ def home():
             if '.$@-@&.' in room:
                 room_type = 'dm'
                 actual_user_dm_username = room.split('.$@-@&.')[1] if room.split('.$@-@&.')[0] == username else room.split('.$@-@&.')[0]
-                room_emoji = f"/static/profile-pictures/{actual_user_dm_username}.png"
+                room_emoji = f"{config.AVATAR_URL_PREFIX}/{actual_user_dm_username}.png"
             else:
                 room_info = db_sql("SELECT room_type, emoji FROM rooms WHERE room_name = ?;", 'rooms', params=[room], chat_room=False)
                 room_type = room_info[0][0] if room_info else 'public'
@@ -1823,7 +1939,7 @@ def get_feed_user_meta(user_id, friend_ids=None):
             'is_friend': False
         }
     uname, fname, lname, gender, pl_block = row[0]
-    pfp_path = f"static/profile-pictures/{uname}.png"
+    pfp_path = f"{config.AVATAR_FOLDER}/{uname}.png"
     if os.path.exists(pfp_path):
         pfp = f"/{pfp_path}"
     else:
@@ -2304,15 +2420,15 @@ def api_create_feed_post():
                                 "message": f"Invalid file type: '{f.filename}'. Only pictures (PNG, JPG, GIF, WEBP) and videos (MP4, WEBM, MOV) are allowed."
                             }, 400
 
-                        os.makedirs('static/uploads', exist_ok=True)
+                        os.makedirs(config.UPLOAD_FOLDER, exist_ok=True)
                         token = secrets.token_hex(8)
                         saved_name = f"{token}.{ext}"
-                        saved_path = os.path.join('static', 'uploads', saved_name)
+                        saved_path = os.path.join(config.UPLOAD_FOLDER, saved_name)
                         f.save(saved_path)
                         m_type = 'video' if ext in FEED_VIDEO_EXTENSIONS else 'image'
                         media_items.append({
                             'type': m_type,
-                            'url': f"/static/uploads/{saved_name}"
+                            'url': f"{config.UPLOAD_URL_PREFIX}/{saved_name}"
                         })
 
         if not content.strip() and not media_items:
@@ -2916,152 +3032,6 @@ def mark_report_resolved(report_id):
         return {"status": "error", "message": str(e)}, 500
 
 
-@app.route('/db/')
-def db_modifier_page():
-    return render_template('db_modifier.html')
-
-@app.route('/db/load/', methods=['POST'])
-def db_modifier_load():
-    try:
-        if 'db_file' not in request.files:
-            return {"status": "error", "message": "No file uploaded"}, 400
-        file = request.files['db_file']
-        if file.filename == '':
-            return {"status": "error", "message": "No file selected"}, 400
-        
-        temp_path = "temp_modifier.db"
-        file.save(temp_path)
-        session['loaded_db_path'] = temp_path
-        session['original_db_name'] = file.filename
-        
-        conn = sqlite3.connect(temp_path)
-        cursor = conn.cursor()
-        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';")
-        tables = [row[0] for row in cursor.fetchall()]
-        conn.close()
-        return {"status": "success", "tables": tables}
-    except Exception as e:
-        return {"status": "error", "message": str(e)}, 500
-
-def parse_modifier_value(val, col_type):
-    if val is None:
-        return None
-    col_type = col_type.upper()
-    if 'INT' in col_type:
-        if val == '':
-            return None
-        try:
-            return int(val)
-        except ValueError:
-            return val
-    elif 'REAL' in col_type or 'FLOAT' in col_type or 'DOUBLE' in col_type or 'NUM' in col_type:
-        if val == '':
-            return None
-        try:
-            return float(val)
-        except ValueError:
-            return val
-    elif 'BOOL' in col_type:
-        if val == '':
-            return 0
-        if str(val).lower() in ['true', '1', 'on', 'checked']:
-            return 1
-        return 0
-    return str(val)
-
-@app.route('/db/table/', methods=['GET'])
-def db_modifier_table():
-    try:
-        temp_path = session.get('loaded_db_path')
-        if not temp_path or not os.path.exists(temp_path):
-            return {"status": "error", "message": "No database loaded"}, 400
-        table_name = request.args.get('name')
-        if not table_name:
-            return {"status": "error", "message": "Table name required"}, 400
-            
-        conn = sqlite3.connect(temp_path)
-        cursor = conn.cursor()
-        cursor.execute(f"PRAGMA table_info({table_name});")
-        pragma_info = cursor.fetchall()
-        columns = [col[1] for col in pragma_info]
-        types = {col[1]: col[2].upper() for col in pragma_info}
-        
-        cursor.execute(f"SELECT * FROM {table_name};")
-        rows = cursor.fetchall()
-        conn.close()
-        return {"status": "success", "columns": columns, "types": types, "rows": rows}
-    except Exception as e:
-        return {"status": "error", "message": str(e)}, 500
-
-@app.route('/db/update/', methods=['POST'])
-def db_modifier_update():
-    try:
-        temp_path = session.get('loaded_db_path')
-        if not temp_path or not os.path.exists(temp_path):
-            return {"status": "error", "message": "No database loaded"}, 400
-        data = request.json
-        table_name = data.get('table')
-        updates = data.get('updates')
-        
-        if not table_name or updates is None:
-            return {"status": "error", "message": "Table name and updates required"}, 400
-            
-        conn = sqlite3.connect(temp_path)
-        cursor = conn.cursor()
-        cursor.execute(f"PRAGMA table_info({table_name});")
-        pragma_info = cursor.fetchall()
-        columns = [col[1] for col in pragma_info]
-        types = {col[1]: col[2].upper() for col in pragma_info}
-        
-        cursor.execute(f"DELETE FROM {table_name};")
-        
-        placeholders = ", ".join(["?"] * len(columns))
-        cols_str = ", ".join(columns)
-        insert_sql = f"INSERT INTO {table_name} ({cols_str}) VALUES ({placeholders});"
-        
-        for row in updates:
-            vals = []
-            for col in columns:
-                raw_val = row.get(col)
-                col_type = types.get(col, 'TEXT')
-                parsed_val = parse_modifier_value(raw_val, col_type)
-                vals.append(parsed_val)
-            cursor.execute(insert_sql, vals)
-            
-        conn.commit()
-        conn.close()
-
-        # Copy the updated temp_path back to the original database file location if it exists on the server
-        original_name = session.get('original_db_name')
-        if original_name:
-            # Let's locate the live database file
-            target_path = None
-            if os.path.exists(original_name):
-                target_path = original_name
-            elif os.path.exists(os.path.join("rooms", original_name)):
-                target_path = os.path.join("rooms", original_name)
-            elif os.path.exists(os.path.join("dms", original_name)):
-                target_path = os.path.join("dms", original_name)
-
-            if target_path:
-                print(f"Syncing temp_modifier.db back to live database: {target_path}")
-                shutil.copyfile(temp_path, target_path)
-
-        return {"status": "success"}
-    except Exception as e:
-        return {"status": "error", "message": str(e)}, 500
-
-@app.route('/db/download/', methods=['GET'])
-def db_modifier_download():
-    try:
-        temp_path = session.get('loaded_db_path')
-        if not temp_path or not os.path.exists(temp_path):
-            return "No database loaded", 400
-        filename = request.args.get('filename', 'database.db')
-        return send_file(temp_path, as_attachment=True, download_name=filename)
-    except Exception as e:
-        return str(e), 500
-
 
 
 
@@ -3072,10 +3042,13 @@ def Recv(message, sid):
     except (json.JSONDecodeError, TypeError):
         msg = ast.literal_eval(message)
 
-    if msg[0] in ['Image Upload', 'Update Profile Picture']:
-        print([msg[0], {k: (v if k != 'image' else f'<{len(v)} bytes of image data>') for k, v in msg[1].items()}])
+    if isinstance(msg, list) and len(msg) > 1 and isinstance(msg[1], dict):
+        safe_payload = {
+            k: ('***REDACTED***' if k in ('password', 'new_password') else (f'<{len(v)} bytes of image data>' if k == 'image' and msg[0] in ['Image Upload', 'Update Profile Picture'] else v))
+            for k, v in msg[1].items()
+        }
+        print([msg[0], safe_payload])
     else:
-        print(message)
         print(msg)
 
     if msg[0] == 'Message':
@@ -3084,8 +3057,6 @@ def Recv(message, sid):
         try:
             setting = data['setting']
             room = data['room']
-            username = data['username']
-            password = data['password']
             timestamp = data['time-stamp']
             user_message = data['message']
             reply_index = data['reply-index']
@@ -3093,7 +3064,8 @@ def Recv(message, sid):
         except (KeyError, TypeError, AttributeError):
             return # Dont bother to return a response to someone who is trying to alter the code
 
-        if check_credentials(username, password):
+        authed, username, _ = authenticate_socket_user(sid, data)
+        if authed:
             if find_account_id_or_password_or_gender(username, 'frozen'):
                 is_admin_dm = False
                 if setting == 'dm' and '.$@-@&.' in room:
@@ -3169,7 +3141,7 @@ def Recv(message, sid):
 
                     message_id = db_sql(f"""INSERT INTO {fm_to_gb[important_gender]}s_dm (convo_hash, sender_id, message, timestamp, reply_id, upload, reactions, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?);""", f"{fm_to_gb[important_gender]}s_dm", params=[convo_hash, username_id, user_message, gmt_timestamp, reply_index, upload, "", 0], chat_room=False, provide_id=True)
                     if not upload or upload.startswith('http'):
-                        Server.send(str(['Message', {'id': message_id, 'username': username, 'message': user_message, 'timestamp': gmt_timestamp, 'reply_id': int(reply_index), 'reactions': [], 'deleted': 0, 'upload': upload}]), room=room)
+                        Server.send(str(['Message', {'id': message_id, 'username': username, 'message': user_message, 'timestamp': gmt_timestamp, 'reply_id': int(reply_index), 'reactions': [], 'deleted': 0, 'upload': upload}]), room=sio_room_key(room))
                 else:
                     print(f"[ERROR] User {username} does not have access to DM room {room}")
             else:
@@ -3182,12 +3154,11 @@ def Recv(message, sid):
         try:
             upload_id = data['upload_id']
             image_data = data['image'] # base64 string
-            username = data['username']
-            password = data['password']
         except (KeyError, TypeError, AttributeError):
             return
 
-        if check_credentials(username, password):
+        authed, username, _ = authenticate_socket_user(sid, data)
+        if authed:
             if find_account_id_or_password_or_gender(username, 'frozen'):
                 print(f"[SECURITY WARNING] Frozen user {username} blocked from uploading image.")
                 return
@@ -3213,14 +3184,15 @@ def Recv(message, sid):
                     img = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
                 
                 # Save processed image
+                os.makedirs(config.UPLOAD_FOLDER, exist_ok=True)
                 while True:
                     save_filename = f"{secrets.token_hex(8)}.jpg"
-                    save_path = os.path.join('static', 'uploads', save_filename)
+                    save_path = os.path.join(config.UPLOAD_FOLDER, save_filename)
                     if not os.path.exists(save_path):
                         break
                 
                 img.convert('RGB').save(save_path, 'JPEG', quality=85)
-                final_url = f"/static/uploads/{save_filename}"
+                final_url = f"{config.UPLOAD_URL_PREFIX}/{save_filename}"
                 
                 # 2. Update Database & Check for completion
                 # Search across all room databases and DM databases
@@ -3262,7 +3234,7 @@ def Recv(message, sid):
                     # 3. Broadcast if finished
                     is_finished = True
                     for part in new_upload.split('|'):
-                        if not part.startswith('/static/uploads/'):
+                        if not (part.startswith(config.UPLOAD_URL_PREFIX + '/') or part.startswith('/static/uploads/')):
                             is_finished = False
                             break
                     
@@ -3344,7 +3316,7 @@ def Recv(message, sid):
             Server.send(str(['Fetch DM Messages', {
                 'messages': messages,
                 'room': room,
-                'profile_picture': f'/static/profile-pictures/{actual_user_dm_username}.png',
+                'profile_picture': f'{config.AVATAR_URL_PREFIX}/{actual_user_dm_username}.png',
                 'overhead': (offset != -1 and not underhead),
                 'underhead': underhead,
                 'lastTimeStamp': lastTimeStamp,
@@ -3387,11 +3359,11 @@ def Recv(message, sid):
             if check_dm_access(room, username):
                 process_room_leave(sid)
                 process_room_join(sid, username, room)
-                Server.server.enter_room(sid, room)
+                Server.server.enter_room(sid, sio_room_key(room))
             elif check_room_access(room, username):
                 process_room_leave(sid)
                 process_room_join(sid, username, room)
-                Server.server.enter_room(sid, room)
+                Server.server.enter_room(sid, sio_room_key(room))
             else:
                 is_deleted = db_sql("SELECT deleted FROM rooms WHERE room_name = ?;", 'rooms', params=[room], chat_room=False)
                 if is_deleted and is_deleted[0][0]:
@@ -3414,8 +3386,8 @@ def Recv(message, sid):
         if check_credentials(username, password):
             if check_room_access(new_room, username):
                 process_room_leave(sid)
-                Server.server.leave_room(sid, old_group)
-                Server.server.enter_room(sid, new_room)
+                Server.server.leave_room(sid, sio_room_key(old_group))
+                Server.server.enter_room(sid, sio_room_key(new_room))
                 process_room_join(sid, username, new_room)
 
                 db_sql("""UPDATE accounts SET room = ? WHERE username = ?;""", 'accounts', params=[new_room, username], chat_room=False)
@@ -3467,8 +3439,8 @@ def Recv(message, sid):
         
         if check_credentials(username, password) and check_dm_access(new_dm, username):
             process_room_leave(sid)
-            Server.server.leave_room(sid, old_group)
-            Server.server.enter_room(sid, new_dm)
+            Server.server.leave_room(sid, sio_room_key(old_group))
+            Server.server.enter_room(sid, sio_room_key(new_dm))
             process_room_join(sid, username, new_dm)
             
             messages, actual_user_dm_username, lastTimeStamp, at_bottom, at_top = fetch_dm_messages(new_dm, username, limit, -1, False)
@@ -3479,7 +3451,7 @@ def Recv(message, sid):
             Server.send(str(['Fetch DM Messages', {
                 'messages': messages,
                 'room': new_dm,
-                'profile_picture': f'/static/profile-pictures/{actual_user_dm_username}.png',
+                'profile_picture': f'{config.AVATAR_URL_PREFIX}/{actual_user_dm_username}.png',
                 'clear': False,
                 'lastTimeStamp': lastTimeStamp,
                 'at_bottom': at_bottom,
@@ -3498,7 +3470,7 @@ def Recv(message, sid):
 
         if check_credentials(username, password):
             process_room_leave(sid)
-            Server.server.leave_room(sid, room)
+            Server.server.leave_room(sid, sio_room_key(room))
 
     elif msg[0] == 'Get Rooms':
         data = msg[1]
@@ -3630,7 +3602,7 @@ def Recv(message, sid):
                     
                     db_sql(f"""UPDATE {genderDict[primary_gender]} SET reactions = ? WHERE (convo_hash = ? OR convo_hash = ?) AND id = ?;""", genderDict[primary_gender], params=[new_str, convo_hash, anti_convo_hash, index], chat_room=False)
 
-                    Server.send(str(['Added Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=room)
+                    Server.send(str(['Added Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=sio_room_key(room))
             else:
                 if check_room_access(room, username):
                     current_str = db_sql("""SELECT reactions FROM messages WHERE id = ?;""", room, params=[index], chat_room=True)[0][0]
@@ -3643,7 +3615,7 @@ def Recv(message, sid):
                     
                     db_sql("""UPDATE messages SET reactions = ? WHERE id = ?;""", room, params=[new_str, index], chat_room=True)
                     
-                    Server.send(str(['Added Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=room)
+                    Server.send(str(['Added Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=sio_room_key(room))
 
     elif msg[0] == 'Removed Reaction':
         data = msg[1]
@@ -3679,7 +3651,7 @@ def Recv(message, sid):
 
                     db_sql(f"""UPDATE {genderDict[primary_gender]} SET reactions = ? WHERE (convo_hash = ? OR convo_hash = ?) AND id = ?;""", genderDict[primary_gender], params=[new_str, convo_hash, anti_convo_hash, index], chat_room=False)
 
-                    Server.send(str(['Removed Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=room)  
+                    Server.send(str(['Removed Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=sio_room_key(room))  
             else:
                 if check_room_access(room, username):
                     current_str = db_sql("""SELECT reactions FROM messages WHERE id = ?;""", room, params=[index], chat_room=True)[0][0]
@@ -3692,7 +3664,7 @@ def Recv(message, sid):
                     
                     db_sql("""UPDATE messages SET reactions = ? WHERE id = ?;""", room, params=[new_str, index], chat_room=True)
                     
-                    Server.send(str(['Removed Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=room)  
+                    Server.send(str(['Removed Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=sio_room_key(room))  
 
     elif msg[0] == 'Fetch Special Reply Message':
         data = msg[1]
@@ -3980,23 +3952,32 @@ def Recv(message, sid):
             admin_dms.append(new_id)
             db_sql("UPDATE accounts SET dms = ? WHERE id = 2;", 'accounts', params=[join(admin_dms)], chat_room=False)
 
-        shutil.copyfile(f'static/graphics/default{gender.capitalize()}.png', f'static/profile-pictures/{username}.png')
+        os.makedirs(config.AVATAR_FOLDER, exist_ok=True)
+        shutil.copyfile(f'static/graphics/default{gender.capitalize()}.png', f'{config.AVATAR_FOLDER}/{username}.png')
         
         Server.send(str(['Create Account Results', data['username'], 'Success']), room=sid)
 
     elif msg[0] == 'Create Room':
         data = msg[1]
         try:
-            username = data['username']
-            password = data['password']
-            roomname = data['roomname']
+            raw_roomname = str(data['roomname'])
             description = data['description']
             emoji = data['emoji']
             roomtype = data['roomtype']
         except (KeyError, TypeError, AttributeError):
             return
 
-        if check_credentials(username, password):
+        authed, username, _ = authenticate_socket_user(sid, data)
+        if not authed and isinstance(data, dict) and data.get('username') and data.get('password'):
+            if check_credentials(data['username'], data['password']):
+                authed, username = True, data['username']
+
+        if authed:
+            roomname = re.sub(r'[^a-zA-Z0-9_-]', '', raw_roomname)
+            if not roomname:
+                Server.send(str(['Create Room Results', 'Invalid Room Name']), room=sid)
+                return
+
             # Check for ANY existing room with this name (even deleted ones)
             query = db_sql("""SELECT * FROM rooms WHERE LOWER(room_name) = ?;""", 'rooms', params=[roomname.lower()], chat_room=False)
             if query:
@@ -4004,7 +3985,14 @@ def Recv(message, sid):
                 return
             
             else:
-                new_room_connection = sqlite3.connect(f'rooms/{roomname}.db')
+                os.makedirs('rooms', exist_ok=True)
+                rooms_dir = os.path.realpath('rooms')
+                room_db_path = os.path.realpath(os.path.join(rooms_dir, f'{roomname}.db'))
+                if not room_db_path.startswith(rooms_dir + os.sep):
+                    Server.send(str(['Create Room Results', 'Invalid Room Name']), room=sid)
+                    return
+
+                new_room_connection = sqlite3.connect(room_db_path)
                 new_room_cursor = new_room_connection.cursor()
 
                 new_room_cursor.execute('''
@@ -4106,8 +4094,8 @@ def Recv(message, sid):
                 db_sql("UPDATE accounts SET room = 'mainroom' WHERE id = ?;", 'accounts', params=[user_id], chat_room=False)
                 
                 # Rename profile picture if it exists
-                old_pic = f'static/profile-pictures/{old_username}.png'
-                new_pic = f'static/profile-pictures/{new_username}.png'
+                old_pic = f'{config.AVATAR_FOLDER}/{old_username}.png'
+                new_pic = f'{config.AVATAR_FOLDER}/{new_username}.png'
                 if os.path.exists(old_pic):
                     try:
                         os.rename(old_pic, new_pic)
@@ -4176,7 +4164,8 @@ def Recv(message, sid):
                 image = ImageOps.fit(image, (800, 800), method=Image.Resampling.LANCZOS)
                 
                 # Save as PNG
-                save_path = f'static/profile-pictures/{username}.png'
+                os.makedirs(config.AVATAR_FOLDER, exist_ok=True)
+                save_path = f'{config.AVATAR_FOLDER}/{username}.png'
                 image.save(save_path, 'PNG')
                 
                 Server.send(str(['Update Profile Picture Result', {'status': 'success', 'message': 'Profile picture updated successfully!'}]), room=sid)
@@ -4345,7 +4334,7 @@ def Recv(message, sid):
                         
                 if success:
                     db_sql("UPDATE rooms SET owners=?, managers=?, curators=?, members=? WHERE room_name=?;", 'rooms', params=[join(owners_list), join(managers_list), join(curators_list), join(members_list), room], chat_room=False)
-                    Server.send(str(['Room Member Updated', {}]), room=room)
+                    Server.send(str(['Room Member Updated', {}]), room=sio_room_key(room))
                     if action == 'remove':
                         post_server_message(room, f"{target_username}({target_id}) has been deleted")
 
@@ -4389,7 +4378,7 @@ def Recv(message, sid):
                     else:
                         members_list.append(new_id)
                         db_sql("UPDATE rooms SET members=? WHERE room_name=?;", 'rooms', params=[join(members_list), room], chat_room=False)
-                    Server.send(str(['Room Member Updated', {}]), room=room)
+                    Server.send(str(['Room Member Updated', {}]), room=sio_room_key(room))
                     post_server_message(room, f"{new_username}({new_id}) has been added")
 
     elif msg[0] == 'Delete Room':
@@ -4418,7 +4407,7 @@ def Recv(message, sid):
                         del room_dict[room]
                     
                     # 4. Notify everyone in the room to leave
-                    Server.send(str(['Room Deleted', {'room': room}]), room=room)
+                    Server.send(str(['Room Deleted', {'room': room}]), room=sio_room_key(room))
                     print(f"Room '{room}' soft-deleted by owner '{username}'")
                 else:
                     Server.send(str(['Room Error', "Only owners can delete this room."]), room=sid)
@@ -4546,7 +4535,7 @@ def Recv(message, sid):
                 else:
                     db_sql("UPDATE messages SET deleted = 1 WHERE id = ?;", room, params=[index], chat_room=True)
                 
-                Server.send(str(['Message Deleted', {'id': index, 'room': room}]), room=room)
+                Server.send(str(['Message Deleted', {'id': index, 'room': room}]), room=sio_room_key(room))
 
     elif msg[0] == 'Add GIF':
         data = msg[1]
@@ -4799,7 +4788,7 @@ def Recv(message, sid):
                         'username': row[0],
                         'first_name': row[1],
                         'last_name': row[2],
-                        'profile_picture': f'/static/profile-pictures/{row[0]}.png'
+                        'profile_picture': f'{config.AVATAR_URL_PREFIX}/{row[0]}.png'
                     } for row in results]
                 else:
                     curr_info = db_sql("SELECT pl_dm_lock, pl_restricted_users FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
@@ -4832,7 +4821,7 @@ def Recv(message, sid):
                             'username': other_username,
                             'first_name': row[1],
                             'last_name': row[2],
-                            'profile_picture': f'/static/profile-pictures/{other_username}.png'
+                            'profile_picture': f'{config.AVATAR_URL_PREFIX}/{other_username}.png'
                         })
                     user_list = user_list[:50]
 
@@ -5195,7 +5184,7 @@ def Recv(message, sid):
                     for msg_row in raw_messages:
                         sender_username = find_username_from_id(msg_row[1])
                         if sender_username:
-                            pfp = f'/static/profile-pictures/{sender_username}.png'
+                            pfp = f'{config.AVATAR_URL_PREFIX}/{sender_username}.png'
                             sender_info = db_sql("SELECT theme FROM accounts WHERE username = ?;", 'accounts', params=[sender_username], chat_room=False)
                             sender_theme = sender_info[0][0] if sender_info else 'classic'
                         else:
@@ -5250,7 +5239,7 @@ def Recv(message, sid):
                     for msg_row in raw_messages:
                         sender_username = find_username_from_id(msg_row[1])
                         if sender_username:
-                            pfp = f'/static/profile-pictures/{sender_username}.png'
+                            pfp = f'{config.AVATAR_URL_PREFIX}/{sender_username}.png'
                             sender_info = db_sql("SELECT theme FROM accounts WHERE username = ?;", 'accounts', params=[sender_username], chat_room=False)
                             sender_theme = sender_info[0][0] if sender_info else 'classic'
                         else:
@@ -5621,14 +5610,27 @@ def Recv(message, sid):
                 Server.send(str(['Admin Request Vote Result', {'status': 'error', 'message': str(e)}]), room=sid)
 
 
+@Server.on('connect')
+def on_connect():
+    username = session.get('username')
+    if username:
+        user_id = find_account_id_or_password_or_gender(username, 'id')
+        if user_id:
+            session['user_id'] = user_id
+            sid_to_user[request.sid] = {
+                'user_id': user_id,
+                'username': username
+            }
+
 @Server.on('disconnect')
 def on_disconnect():
+    sid_to_user.pop(request.sid, None)
     process_room_leave(request.sid)
 
 @Server.on('message')
 def recv(message):
-    Thread(target=Recv, args=(message, request.sid)).start()
+    Server.start_background_task(Recv, message, request.sid)
 
 
 if __name__ == "__main__":
-    Server.run(app, host='localhost', port=80, debug=True)
+    Server.run(app, host=config.HOST, port=config.PORT, debug=config.DEBUG)

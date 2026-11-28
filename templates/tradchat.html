@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}TradChat{% endblock %}</title>
+    <title>{% block title %}{{ APP_NAME }}{% endblock %}</title>
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,7 +19,7 @@
     <!-- CSS -->
     {% block styles %}{% endblock %}
     
-    <!-- Base TradChat CSS -->
+    <!-- Base App CSS -->
     <link rel="stylesheet" href="/static/css/tradchat.css" />
     
     <style>
@@ -140,7 +140,7 @@
     {% endif %}
     </style>
 </head>
-<body>
+<body data-app-name="{{ APP_NAME }}" data-instance-id="{{ INSTANCE_ID }}" data-upload-base="{{ UPLOAD_URL_PREFIX }}" data-avatar-base="{{ AVATAR_URL_PREFIX }}">
   <div class="app-shell">
     <!-- NAV BAR -->
     {% block navbar %}
@@ -148,8 +148,8 @@
       <!-- Left side: Logo + brand name -->
       <div class="navbar-brand">
         <!-- Logo image -->
-        <img class="navbar-logo-img" src="/static/logo.png" alt="TradChat Logo" width="38" height="38">
-        <span class="navbar-brand-name">TradChat</span>
+        <img class="navbar-logo-img" src="/static/logo.png" alt="{{ APP_NAME }} Logo" width="38" height="38">
+        <span class="navbar-brand-name">{{ APP_NAME }}</span>
       </div>
 
       <!-- Burger menu button (hidden on desktop) -->
@@ -186,7 +186,7 @@
         {% set current_nav_user = session.get('username') or username %}
         <button class="navbar-profile-button {% if active_page == 'settings' %}active{% endif %}" onclick="window.location.href='/settings/'">
           {% if current_nav_user %}
-          <img src="/static/profile-pictures/{{ current_nav_user }}.png" alt="{{ current_nav_user }}" class="navbar-profile-avatar" onerror="this.src='/static/graphics/defaultMale.png'">
+          <img src="{{ AVATAR_URL_PREFIX }}/{{ current_nav_user }}.png" alt="{{ current_nav_user }}" class="navbar-profile-avatar" onerror="this.src='/static/graphics/defaultMale.png'">
           {% else %}
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="8" r="4"/>
@@ -221,7 +221,7 @@
           <h3>Account</h3>
           <button class="dropdown-item profile-dropdown {% if active_page == 'settings' %}active{% endif %}" onclick="window.location.href='/settings/'">
             {% if current_nav_user %}
-            <img src="/static/profile-pictures/{{ current_nav_user }}.png" alt="{{ current_nav_user }}" class="navbar-profile-avatar" onerror="this.src='/static/graphics/defaultMale.png'">
+            <img src="{{ AVATAR_URL_PREFIX }}/{{ current_nav_user }}.png" alt="{{ current_nav_user }}" class="navbar-profile-avatar" onerror="this.src='/static/graphics/defaultMale.png'">
             {% else %}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="8" r="4"/>
