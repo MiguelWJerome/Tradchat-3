@@ -84,6 +84,22 @@ document.addEventListener('DOMContentLoaded', () => {
   if (fileInput) {
     fileInput.addEventListener('change', handleComposerFilesSelected);
   }
+
+  // 4. Focus directly linked post (?post=<id>) if provided
+  const urlParams = new URLSearchParams(window.location.search);
+  const focusPostId = parseInt(urlParams.get('post'), 10);
+  if (focusPostId) {
+    const targetCard = document.getElementById(`post-card-${focusPostId}`);
+    if (targetCard) {
+      setTimeout(() => {
+        targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetCard.classList.add('post-card-highlighted');
+        setActivePost(focusPostId, false);
+        alignCommentsPanelWithCard(targetCard);
+        setTimeout(() => targetCard.classList.remove('post-card-highlighted'), 2800);
+      }, 150);
+    }
+  }
 });
 
 /* -------------------------------------------------------------
@@ -1044,6 +1060,14 @@ function appendPostCardToFeed(post) {
         </svg>
         <span id="post-comments-count-${post.id}">${post.comments_count}</span>
       </button>
+
+      <button type="button" class="post-action-btn post-report-btn" id="post-report-btn-${post.id}" onclick="reportPost(${post.id});" title="Report post">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+          <line x1="4" y1="22" x2="4" y2="15"></line>
+        </svg>
+        <span>Report</span>
+      </button>
     </div>
   `;
 
@@ -1063,3 +1087,34 @@ function escapeHtml(text) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 }
+
+window.reportPost = async function (postId) {
+  const btn = document.getElementById(`post-report-btn-${postId}`);
+  if (btn && btn.classList.contains('reported')) return;
+
+  const reason = window.prompt('Report this post to admins? (Optional reason — leave blank to report as-is):');
+  if (reason === null) return; // User cancelled
+
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/report/post/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ post_id: postId, reason: reason.trim() })
+    });
+    const data = await res.json();
+    if (res.ok && data.status === 'success') {
+      if (btn) {
+        btn.classList.add('reported');
+        const label = btn.querySelector('span');
+        if (label) label.textContent = 'Reported';
+      }
+    } else {
+      if (btn) btn.disabled = false;
+      window.alert(data.message || 'Failed to report post.');
+    }
+  } catch (err) {
+    if (btn) btn.disabled = false;
+    window.alert('Network error while reporting post.');
+  }
+};

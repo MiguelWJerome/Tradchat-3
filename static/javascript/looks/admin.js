@@ -1142,6 +1142,200 @@
         let activeConversations = { dms: [], private_rooms: [], public_rooms: [] };
         let activeChatTargetId = null;
         let loadedMessages = [];
+        let pendingSearchDeepLink = null;
+
+        const escapeAuditHtml = (str) => {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        };
+
+        let mediaAuditData = { messages_items: [], posts_items: [] };
+        let mediaAuditHideRead = false;
+        let mediaAuditFilterText = '';
+
+        const loadMediaAudit = () => {
+            const searchContainer = document.querySelector('.search-container');
+            if (searchContainer) searchContainer.style.display = 'none';
+
+            contentPane.innerHTML = `
+                <div class="tab-view active">
+                    <div class="alerts-loading">
+                        <i class="fa-solid fa-spinner fa-spin"></i> Scanning user pictures, media, and links...
+                    </div>
+                </div>
+            `;
+
+            AdminNetwork.fetchMediaAudit()
+                .then(data => {
+                    if (data.status === 'success') {
+                        mediaAuditData = {
+                            messages_items: data.messages_items || [],
+                            posts_items: data.posts_items || []
+                        };
+                        renderMediaAudit();
+                    } else {
+                        contentPane.innerHTML = `<div class="tab-view active"><div class="error-view"><i class="fa-solid fa-triangle-exclamation"></i><p>${escapeAuditHtml(data.message || 'Failed to load Media Audit.')}</p></div></div>`;
+                    }
+                })
+                .catch(() => {
+                    contentPane.innerHTML = `<div class="tab-view active"><div class="error-view"><i class="fa-solid fa-triangle-exclamation"></i><p>Failed to connect to the server.</p></div></div>`;
+                });
+        };
+
+        const renderMediaAudit = () => {
+            const filterLower = mediaAuditFilterText.trim().toLowerCase();
+            const filterFn = (item) => {
+                if (mediaAuditHideRead && item.is_read) return false;
+                if (!filterLower) return true;
+                return (
+                    (item.username || '').toLowerCase().includes(filterLower) ||
+                    (item.url || '').toLowerCase().includes(filterLower) ||
+                    (item.target || '').toLowerCase().includes(filterLower) ||
+                    String(item.msg_id || item.post_id || '').includes(filterLower)
+                );
+            };
+
+            const msgItems = mediaAuditData.messages_items.filter(filterFn);
+            const postItems = mediaAuditData.posts_items.filter(filterFn);
+
+            const renderPreviewMedia = (item) => {
+                const safeUrl = escapeAuditHtml(item.url);
+                if (item.kind === 'video') {
+                    return `<video class="audit-thumb" src="${safeUrl}" controls preload="metadata"></video>`;
+                }
+                if (item.kind === 'audio') {
+                    return `<audio class="audit-audio" src="${safeUrl}" controls preload="metadata"></audio>`;
+                }
+                if (item.kind === 'link') {
+                    return `<a class="audit-link-anchor" href="${safeUrl}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${safeUrl}</a>`;
+                }
+                return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer"><img class="audit-thumb" src="${safeUrl}" alt="User upload" loading="lazy" /></a>`;
+            };
+
+            const renderActionBtn = (item) => {
+                const safeKey = escapeAuditHtml(item.item_key);
+                if (item.is_read) {
+                    return `<span class="audit-read-badge"><i class="fa-solid fa-check"></i> Read</span>`;
+                }
+                return `<button type="button" class="audit-mark-read-btn" data-item-key="${safeKey}"><i class="fa-regular fa-eye"></i> Mark as Read</button>`;
+            };
+
+            const msgCardsHtml = msgItems.length ? msgItems.map(item => `
+                <div class="audit-item-card ${item.is_read ? 'is-read' : ''}" data-audit-key="${escapeAuditHtml(item.item_key)}">
+                    <div class="audit-item-top">
+                        <span class="audit-user-badge">@${escapeAuditHtml(item.username)}</span>
+                        <span class="audit-meta-pill">${escapeAuditHtml(item.convo_label)}: ${escapeAuditHtml(item.target)}</span>
+                        <span class="audit-id-pill">Msg #${escapeAuditHtml(item.msg_id)}</span>
+                        <span class="audit-time">${escapeAuditHtml(item.timestamp)}</span>
+                    </div>
+                    <div class="audit-item-body">
+                        ${renderPreviewMedia(item)}
+                        ${item.preview ? `<div class="audit-snippet">${escapeAuditHtml(item.preview)}</div>` : ''}
+                    </div>
+                    <div class="audit-item-footer">
+                        <a class="audit-context-link" href="${escapeAuditHtml(item.search_url)}"><i class="fa-solid fa-magnifying-glass"></i> Open in Search</a>
+                        ${renderActionBtn(item)}
+                    </div>
+                </div>
+            `).join('') : '<div class="adv-empty-state">No message media or links match the current filter.</div>';
+
+            const postCardsHtml = postItems.length ? postItems.map(item => `
+                <div class="audit-item-card ${item.is_read ? 'is-read' : ''}" data-audit-key="${escapeAuditHtml(item.item_key)}">
+                    <div class="audit-item-top">
+                        <span class="audit-user-badge">@${escapeAuditHtml(item.username)}</span>
+                        <span class="audit-meta-pill">${escapeAuditHtml(item.source)}</span>
+                        <span class="audit-id-pill">Post #${escapeAuditHtml(item.post_id)}${item.comment_id ? ` · Comment #${escapeAuditHtml(item.comment_id)}` : ''}</span>
+                        <span class="audit-time">${escapeAuditHtml(item.timestamp)}</span>
+                    </div>
+                    <div class="audit-item-body">
+                        ${renderPreviewMedia(item)}
+                        ${item.preview ? `<div class="audit-snippet">${escapeAuditHtml(item.preview)}</div>` : ''}
+                    </div>
+                    <div class="audit-item-footer">
+                        <a class="audit-context-link" href="${escapeAuditHtml(item.post_url)}"><i class="fa-regular fa-newspaper"></i> View Post</a>
+                        ${renderActionBtn(item)}
+                    </div>
+                </div>
+            `).join('') : '<div class="adv-empty-state">No post media or comment links match the current filter.</div>';
+
+            contentPane.innerHTML = `
+                <div class="tab-view active media-audit-view">
+                    <div class="ai-precheck-reminder">
+                        <i class="fa-solid fa-robot"></i>
+                        <div>
+                            <strong>Reminder — Future AI Pre-Check:</strong> Eventually add automated AI pre-checking to screen user pictures, videos, audio, and external links before they are published. Use this read-only audit to review existing items, take notes, and mark reviewed items as read.
+                        </div>
+                    </div>
+
+                    <div class="media-audit-toolbar">
+                        <input type="text" id="media-audit-filter-input" class="search-input-field" placeholder="Filter by @username, URL, room, or ID..." value="${escapeAuditHtml(mediaAuditFilterText)}" />
+                        <label class="media-audit-toggle">
+                            <input type="checkbox" id="media-audit-hide-read" ${mediaAuditHideRead ? 'checked' : ''} />
+                            <span>Hide Read</span>
+                        </label>
+                    </div>
+
+                    <div class="media-audit-split">
+                        <section class="audit-section-box">
+                            <div class="audit-section-header">
+                                <h3><i class="fa-solid fa-comments"></i> Messages (Rooms &amp; DMs)</h3>
+                                <span class="audit-count-pill">${msgItems.length}</span>
+                            </div>
+                            <div class="audit-scroll-box" id="audit-messages-box">${msgCardsHtml}</div>
+                        </section>
+
+                        <section class="audit-section-box">
+                            <div class="audit-section-header">
+                                <h3><i class="fa-regular fa-newspaper"></i> Posts &amp; Comments</h3>
+                                <span class="audit-count-pill">${postItems.length}</span>
+                            </div>
+                            <div class="audit-scroll-box" id="audit-posts-box">${postCardsHtml}</div>
+                        </section>
+                    </div>
+                </div>
+            `;
+
+            const filterInput = document.getElementById('media-audit-filter-input');
+            if (filterInput) {
+                filterInput.addEventListener('input', (e) => {
+                    mediaAuditFilterText = e.target.value;
+                    renderMediaAudit();
+                });
+            }
+
+            const hideReadCb = document.getElementById('media-audit-hide-read');
+            if (hideReadCb) {
+                hideReadCb.addEventListener('change', (e) => {
+                    mediaAuditHideRead = e.target.checked;
+                    renderMediaAudit();
+                });
+            }
+
+            contentPane.querySelectorAll('.audit-mark-read-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const key = btn.getAttribute('data-item-key');
+                    if (!key) return;
+                    btn.disabled = true;
+                    AdminNetwork.markMediaAuditSeen(key)
+                        .then(res => {
+                            if (res.status === 'success') {
+                                ['messages_items', 'posts_items'].forEach(listName => {
+                                    const found = mediaAuditData[listName].find(i => i.item_key === key);
+                                    if (found) found.is_read = true;
+                                });
+                                renderMediaAudit();
+                            } else {
+                                btn.disabled = false;
+                            }
+                        })
+                        .catch(() => { btn.disabled = false; });
+                });
+            });
+        };
 
         const loadSearch = () => {
             const searchContainer = document.querySelector('.search-container');
@@ -1238,8 +1432,14 @@
             cl.send(JSON.stringify(['Search Usernames', {
                 username: localStorage.getItem('username') || sessionStorage.getItem('username'),
                 password: localStorage.getItem('password') || sessionStorage.getItem('password'),
-                query: ''
+                query: pendingSearchDeepLink && pendingSearchDeepLink.user ? pendingSearchDeepLink.user : ''
             }]));
+
+            if (pendingSearchDeepLink && pendingSearchDeepLink.user) {
+                const userSearchInput = document.getElementById('adv-user-search-input');
+                if (userSearchInput) userSearchInput.value = pendingSearchDeepLink.user;
+                selectAdvUser(pendingSearchDeepLink.user);
+            }
         };
 
         const handleSearchUsernamesResults = (res) => {
@@ -1305,7 +1505,17 @@
                     private_rooms: res.private_rooms || [],
                     public_rooms: res.public_rooms || []
                 };
-                renderAdvChats();
+                if (pendingSearchDeepLink && pendingSearchDeepLink.user === activeSearchUser) {
+                    const convoType = pendingSearchDeepLink.convoType || 'public_rooms';
+                    const target = pendingSearchDeepLink.target;
+                    switchAdvTab(convoType);
+                    if (target) {
+                        const display = convoType === 'dms' ? `@${target}` : target;
+                        selectAdvChat(target, display);
+                    }
+                } else {
+                    renderAdvChats();
+                }
             } else if (res.status === 'error') {
                 document.getElementById('adv-chat-list').innerHTML = `<div class="adv-empty-state">Error: ${res.message}</div>`;
             }
@@ -1460,6 +1670,9 @@
                 const messageEl = document.createElement('div');
                 const isFromTarget = msg.username === activeSearchUser;
                 messageEl.className = `message ${isFromTarget ? 'own' : ''}`;
+                if (msg.id !== undefined && msg.id !== null) {
+                    messageEl.setAttribute('data-msg-id', String(msg.id));
+                }
                 
                 const colorLight = msg.color_light || '#ffc67b';
                 const colorDark = msg.color_dark || '#7e0808';
@@ -1483,7 +1696,15 @@
                 container.appendChild(messageEl);
             });
 
-            if (shouldScrollToBottom) {
+            if (pendingSearchDeepLink && pendingSearchDeepLink.msgId) {
+                const targetMsgEl = container.querySelector(`[data-msg-id="${pendingSearchDeepLink.msgId}"]`);
+                if (targetMsgEl) {
+                    targetMsgEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    targetMsgEl.classList.add('adv-msg-highlighted');
+                    setTimeout(() => targetMsgEl.classList.remove('adv-msg-highlighted'), 3500);
+                }
+                pendingSearchDeepLink = null;
+            } else if (shouldScrollToBottom) {
                 container.scrollTop = container.scrollHeight;
             }
         };
@@ -1574,6 +1795,11 @@
                     return;
                 }
 
+                if (target === 'media-audit') {
+                    loadMediaAudit();
+                    return;
+                }
+
                 const data = tabData[target] || { title: 'Admin Section', icon: 'fa-gears', desc: 'Administrative tools and configuration settings.' };
                 
                 contentPane.innerHTML = `
@@ -1588,9 +1814,17 @@
             });
         });
 
-        // Auto-switch tab based on URL parameter
+        // Auto-switch tab based on URL parameter (and optional Radar Search deep-link)
         const urlParams = new URLSearchParams(window.location.search);
         const initialTab = urlParams.get('tab');
+        if (initialTab === 'search' && urlParams.get('user')) {
+            pendingSearchDeepLink = {
+                user: urlParams.get('user'),
+                convoType: urlParams.get('convo_type') || 'public_rooms',
+                target: urlParams.get('target') || '',
+                msgId: urlParams.get('msg_id') || ''
+            };
+        }
         if (initialTab) {
             const targetItem = document.querySelector(`.menu-item[data-target="${initialTab}"]`);
             if (targetItem) {

@@ -33,6 +33,18 @@
         return fetch(`/admin/reports/resolve/${reportId}/`, { method: 'POST' }).then(res => res.json());
     }
 
+    function fetchMediaAudit() {
+        return fetch('/admin/media-audit/').then(res => res.json());
+    }
+
+    function markMediaAuditSeen(itemKey) {
+        return fetch('/admin/media-audit/seen/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ item_key: itemKey })
+        }).then(res => res.json());
+    }
+
     // --- Socket Emitters ---
     function emitGetTargetAdminData(targetUser) {
         cl.send(JSON.stringify(['Get Target Admin Data', {
@@ -195,6 +207,8 @@
         fetchReports,
         markReportAsRead,
         resolveReport,
+        fetchMediaAudit,
+        markMediaAuditSeen,
         emitGetTargetAdminData,
         emitDispatchCommand,
         emitGetAdminRequests,

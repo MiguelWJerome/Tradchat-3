@@ -127,6 +127,14 @@
             </svg>
             <span id="post-comments-count-{{ post.id }}">{{ post.comments_count }}</span>
           </button>
+
+          <button type="button" class="post-action-btn post-report-btn" id="post-report-btn-{{ post.id }}" onclick="reportPost({{ post.id }});" title="Report post">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+              <line x1="4" y1="22" x2="4" y2="15"></line>
+            </svg>
+            <span>Report</span>
+          </button>
         </div>
 
       </article>

@@ -544,6 +544,29 @@ body {
   stroke: var(--color-dark, #222);
 }
 
+.post-report-btn {
+  margin-left: auto;
+  color: #6b7280;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.post-report-btn:hover {
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.post-report-btn.reported {
+  color: #dc2626;
+  opacity: 0.8;
+  cursor: default;
+}
+
+.post-card-highlighted {
+  box-shadow: 0 0 0 3px var(--color-medium, #4a8505), 0 8px 24px rgba(0, 0, 0, 0.16);
+  transition: box-shadow 0.3s ease;
+}
+
 .post-action-btn.disliked {
   color: var(--color-dark, #222);
   font-weight: 700;

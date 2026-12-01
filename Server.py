@@ -21,6 +21,8 @@ import colorsys
 # pyrefly: ignore [missing-import]
 from PIL import Image, ImageOps 
 import re
+import html
+import urllib.parse
 import requests
 import config
 
@@ -2008,7 +2010,7 @@ def get_feed_post_comments_tree(post_id, viewer_id=None, friend_ids=None):
     return root_comments
 
 
-def get_feed_posts_data(viewer_username, limit=50, offset=0, filter_username=None):
+def get_feed_posts_data(viewer_username, limit=50, offset=0, filter_username=None, focus_post_id=None):
     """Fetch structured feed posts with multi-media, reaction tallies, and threaded comments.
     If filter_username is provided, fetches ONLY that specific user's posts in strict chronological
     order (newest at the top), completely insulated and bypassing any feed ranking algorithms."""
@@ -2087,6 +2089,16 @@ def get_feed_posts_data(viewer_username, limit=50, offset=0, filter_username=Non
 
         # Apply pagination offset and limit
         post_rows = ranked_post_rows[offset:offset + limit]
+
+        # Ensure a directly linked post (?post=<id>) is always included at the top
+        if focus_post_id and not any(p[0] == focus_post_id for p in post_rows):
+            focus_row = db_sql(
+                "SELECT id, user_id, content, created_at, updated_at, deleted FROM posts WHERE id = ? AND deleted = 0;",
+                'feed',
+                params=[focus_post_id]
+            )
+            if focus_row:
+                post_rows = [focus_row[0]] + post_rows
 
     posts_list = []
     for prow in post_rows:
@@ -2288,8 +2300,9 @@ def feed():
         filter_user = request.args.get('user') or request.args.get('author')
         if filter_user:
             filter_user = filter_user.strip()
+        focus_post_id = request.args.get('post', type=int)
 
-        feed_posts = get_feed_posts_data(username, filter_username=filter_user)
+        feed_posts = get_feed_posts_data(username, filter_username=filter_user, focus_post_id=focus_post_id)
 
         target_author_name = None
         if filter_user:
@@ -2806,6 +2819,293 @@ def mark_alert_seen(alert_id):
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
 
+
+def _ensure_media_audit_table():
+    db_sql(
+        "CREATE TABLE IF NOT EXISTS media_audit_seen (item_key TEXT PRIMARY KEY, seen_by TEXT, seen_at TEXT);",
+        'reports_alerts'
+    )
+
+
+def _classify_media_kind(url):
+    lower = (url or '').lower().split('?')[0]
+    if lower.endswith(('.mp4', '.webm', '.mov', '.avi', '.mkv')):
+        return 'video'
+    if lower.endswith(('.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac')):
+        return 'audio'
+    return 'image'
+
+
+def _extract_audit_urls(text):
+    if not text:
+        return []
+    raw = re.findall(r'https?://[^\s<>"\'\)]+', str(text))
+    return [u.rstrip('.,!?;:') for u in raw if u]
+
+
+@app.route('/admin/media-audit/', methods=['GET'])
+def admin_media_audit():
+    try:
+        username = session.get('username')
+        password = session.get('password')
+        if not username or not check_credentials(username, password):
+            return {"status": "error", "message": "Unauthorized"}, 401
+        if not is_admin(username):
+            return {"status": "error", "message": "Unauthorized"}, 403
+
+        _ensure_media_audit_table()
+        seen_rows = db_sql("SELECT item_key FROM media_audit_seen;", 'reports_alerts') or []
+        seen_keys = {r[0] for r in seen_rows}
+
+        # Map room_name -> room_type ('public' / 'private')
+        room_types = {}
+        r_rows = db_sql("SELECT room_name, room_type FROM rooms WHERE deleted = 0 OR deleted IS NULL;", 'rooms') or []
+        for rname, rtype in r_rows:
+            room_types[rname] = (rtype or 'public').lower()
+
+        messages_items = []
+
+        # 1a. Scan Chat Rooms (mainroom + rooms/*.db)
+        for rname in list(room_dict.keys()):
+            rtype = room_types.get(rname, 'public')
+            convo_type = 'private_rooms' if rtype == 'private' else 'public_rooms'
+            convo_label = 'Private Room' if rtype == 'private' else 'Public Room'
+            rows = db_sql(
+                "SELECT id, user_id, message, timestamp, upload FROM messages "
+                "WHERE (deleted = 0 OR deleted IS NULL) "
+                "AND ((upload IS NOT NULL AND upload != '') OR message LIKE '%http://%' OR message LIKE '%https://%') "
+                "ORDER BY id DESC LIMIT 250;",
+                rname,
+                chat_room=True
+            ) or []
+            for msg_id, uid, msg_text, ts, upload_str in rows:
+                sender = find_username_from_id(uid) or 'Unknown'
+                search_url = (
+                    f"/admin/?tab=search&user={urllib.parse.quote(sender)}"
+                    f"&convo_type={convo_type}&target={urllib.parse.quote(rname)}&msg_id={msg_id}"
+                )
+                if upload_str:
+                    for idx, part in enumerate(upload_str.split('|')):
+                        part = part.strip()
+                        if not part:
+                            continue
+                        key = f"room:{rname}:{msg_id}:upload:{idx}"
+                        messages_items.append({
+                            'item_key': key,
+                            'is_read': key in seen_keys,
+                            'kind': _classify_media_kind(part),
+                            'url': part,
+                            'domain': urllib.parse.urlparse(part).netloc if part.startswith('http') else 'local-upload',
+                            'username': sender,
+                            'msg_id': msg_id,
+                            'timestamp': ts or '',
+                            'convo_type': convo_type,
+                            'convo_label': convo_label,
+                            'target': rname,
+                            'preview': (msg_text or '')[:100],
+                            'search_url': search_url
+                        })
+                for idx, url in enumerate(_extract_audit_urls(msg_text)):
+                    key = f"room:{rname}:{msg_id}:link:{idx}:{hashlib.md5(url.encode('utf-8')).hexdigest()[:8]}"
+                    messages_items.append({
+                        'item_key': key,
+                        'is_read': key in seen_keys,
+                        'kind': 'link',
+                        'url': url,
+                        'domain': urllib.parse.urlparse(url).netloc,
+                        'username': sender,
+                        'msg_id': msg_id,
+                        'timestamp': ts or '',
+                        'convo_type': convo_type,
+                        'convo_label': convo_label,
+                        'target': rname,
+                        'preview': (msg_text or '')[:120],
+                        'search_url': search_url
+                    })
+
+        # 1b. Scan DMs (boys_dm, girls_dm)
+        for dm_tbl in ('boys_dm', 'girls_dm'):
+            rows = db_sql(
+                f"SELECT id, convo_hash, sender_id, message, timestamp, upload FROM {dm_tbl} "
+                "WHERE (deleted = 0 OR deleted IS NULL) "
+                "AND ((upload IS NOT NULL AND upload != '') OR message LIKE '%http://%' OR message LIKE '%https://%') "
+                "ORDER BY id DESC LIMIT 250;",
+                dm_tbl,
+                chat_room=False
+            ) or []
+            for msg_id, convo_hash, sender_id, msg_text, ts, upload_str in rows:
+                sender = find_username_from_id(sender_id) or 'Unknown'
+                target_partner = sender
+                if convo_hash and '-' in str(convo_hash):
+                    parts = str(convo_hash).split('-')
+                    if len(parts) == 2:
+                        try:
+                            id1, id2 = int(parts[0]), int(parts[1])
+                            other_id = id2 if sender_id == id1 else id1
+                            target_partner = find_username_from_id(other_id) or sender
+                        except ValueError:
+                            pass
+                search_url = (
+                    f"/admin/?tab=search&user={urllib.parse.quote(sender)}"
+                    f"&convo_type=dms&target={urllib.parse.quote(target_partner)}&msg_id={msg_id}"
+                )
+                if upload_str:
+                    for idx, part in enumerate(upload_str.split('|')):
+                        part = part.strip()
+                        if not part:
+                            continue
+                        key = f"dm:{dm_tbl}:{msg_id}:upload:{idx}"
+                        messages_items.append({
+                            'item_key': key,
+                            'is_read': key in seen_keys,
+                            'kind': _classify_media_kind(part),
+                            'url': part,
+                            'domain': urllib.parse.urlparse(part).netloc if part.startswith('http') else 'local-upload',
+                            'username': sender,
+                            'msg_id': msg_id,
+                            'timestamp': ts or '',
+                            'convo_type': 'dms',
+                            'convo_label': 'DM',
+                            'target': f"@{target_partner}",
+                            'preview': (msg_text or '')[:100],
+                            'search_url': search_url
+                        })
+                for idx, url in enumerate(_extract_audit_urls(msg_text)):
+                    key = f"dm:{dm_tbl}:{msg_id}:link:{idx}:{hashlib.md5(url.encode('utf-8')).hexdigest()[:8]}"
+                    messages_items.append({
+                        'item_key': key,
+                        'is_read': key in seen_keys,
+                        'kind': 'link',
+                        'url': url,
+                        'domain': urllib.parse.urlparse(url).netloc,
+                        'username': sender,
+                        'msg_id': msg_id,
+                        'timestamp': ts or '',
+                        'convo_type': 'dms',
+                        'convo_label': 'DM',
+                        'target': f"@{target_partner}",
+                        'preview': (msg_text or '')[:120],
+                        'search_url': search_url
+                    })
+
+        messages_items.sort(key=lambda x: x.get('timestamp', ''), reverse=True)
+
+        # 2. Scan Posts & Comments (feed.db)
+        posts_items = []
+
+        media_rows = db_sql(
+            "SELECT pm.id, pm.post_id, pm.media_type, pm.media_url, p.user_id, p.created_at, p.content "
+            "FROM post_media pm JOIN posts p ON pm.post_id = p.id "
+            "WHERE p.deleted = 0 ORDER BY pm.id DESC LIMIT 250;",
+            'feed'
+        ) or []
+        for pm_id, post_id, media_type, media_url, uid, ts, content in media_rows:
+            author = find_username_from_id(uid) or 'Unknown'
+            key = f"post:{post_id}:media:{pm_id}"
+            posts_items.append({
+                'item_key': key,
+                'is_read': key in seen_keys,
+                'kind': media_type or _classify_media_kind(media_url),
+                'source': 'Post Media',
+                'url': media_url,
+                'domain': 'local-upload',
+                'username': author,
+                'post_id': post_id,
+                'comment_id': None,
+                'timestamp': str(ts or ''),
+                'preview': (content or '')[:100],
+                'post_url': f"/feed/?post={post_id}"
+            })
+
+        post_link_rows = db_sql(
+            "SELECT id, user_id, content, created_at FROM posts "
+            "WHERE deleted = 0 AND (content LIKE '%http://%' OR content LIKE '%https://%') "
+            "ORDER BY id DESC LIMIT 250;",
+            'feed'
+        ) or []
+        for post_id, uid, content, ts in post_link_rows:
+            author = find_username_from_id(uid) or 'Unknown'
+            for idx, url in enumerate(_extract_audit_urls(content)):
+                key = f"post:{post_id}:link:{idx}:{hashlib.md5(url.encode('utf-8')).hexdigest()[:8]}"
+                posts_items.append({
+                    'item_key': key,
+                    'is_read': key in seen_keys,
+                    'kind': 'link',
+                    'source': 'Post Link',
+                    'url': url,
+                    'domain': urllib.parse.urlparse(url).netloc,
+                    'username': author,
+                    'post_id': post_id,
+                    'comment_id': None,
+                    'timestamp': str(ts or ''),
+                    'preview': (content or '')[:120],
+                    'post_url': f"/feed/?post={post_id}"
+                })
+
+        comment_link_rows = db_sql(
+            "SELECT c.id, c.post_id, c.user_id, c.content, c.created_at "
+            "FROM comments c JOIN posts p ON c.post_id = p.id "
+            "WHERE c.deleted = 0 AND p.deleted = 0 "
+            "AND (c.content LIKE '%http://%' OR c.content LIKE '%https://%') "
+            "ORDER BY c.id DESC LIMIT 250;",
+            'feed'
+        ) or []
+        for c_id, post_id, uid, content, ts in comment_link_rows:
+            author = find_username_from_id(uid) or 'Unknown'
+            for idx, url in enumerate(_extract_audit_urls(content)):
+                key = f"comment:{c_id}:link:{idx}:{hashlib.md5(url.encode('utf-8')).hexdigest()[:8]}"
+                posts_items.append({
+                    'item_key': key,
+                    'is_read': key in seen_keys,
+                    'kind': 'link',
+                    'source': 'Comment Link',
+                    'url': url,
+                    'domain': urllib.parse.urlparse(url).netloc,
+                    'username': author,
+                    'post_id': post_id,
+                    'comment_id': c_id,
+                    'timestamp': str(ts or ''),
+                    'preview': (content or '')[:120],
+                    'post_url': f"/feed/?post={post_id}"
+                })
+
+        posts_items.sort(key=lambda x: x.get('timestamp', ''), reverse=True)
+
+        return {
+            'status': 'success',
+            'messages_items': messages_items,
+            'posts_items': posts_items
+        }
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+
+
+@app.route('/admin/media-audit/seen/', methods=['POST'])
+def admin_media_audit_seen():
+    try:
+        username = session.get('username')
+        password = session.get('password')
+        if not username or not check_credentials(username, password):
+            return {"status": "error", "message": "Unauthorized"}, 401
+        if not is_admin(username):
+            return {"status": "error", "message": "Unauthorized"}, 403
+
+        data = request.get_json(silent=True) or {}
+        item_key = str(data.get('item_key') or '').strip()
+        if not item_key:
+            return {"status": "error", "message": "item_key is required"}, 400
+
+        _ensure_media_audit_table()
+        now_str = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        db_sql(
+            "INSERT OR REPLACE INTO media_audit_seen (item_key, seen_by, seen_at) VALUES (?, ?, ?);",
+            'reports_alerts',
+            params=[item_key, username, now_str]
+        )
+        return {"status": "success"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+
 @app.route('/admin/alerts/resolve/<int:alert_id>/', methods=['POST'])
 def mark_alert_resolved(alert_id):
     try:
@@ -2870,6 +3170,53 @@ def report_message():
         db_sql("INSERT INTO alerts (text, resolved, seen) VALUES (?, 0, 0);", 'reports_alerts', params=[alert_text])
         
         return {"status": "success", "message": "Message reported successfully"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+
+
+@app.route('/report/post/', methods=['POST'])
+def report_post():
+    try:
+        username = session.get('username')
+        password = session.get('password')
+        if not username or not check_credentials(username, password):
+            return {"status": "error", "message": "Unauthorized"}, 401
+
+        data = request.get_json(silent=True) or request.form or {}
+        try:
+            post_id = int(data.get('post_id'))
+        except (TypeError, ValueError):
+            return {"status": "error", "message": "Valid post_id is required"}, 400
+
+        post_row = db_sql(
+            "SELECT user_id, content, deleted FROM posts WHERE id = ?;",
+            'feed',
+            params=[post_id]
+        )
+        if not post_row or post_row[0][2]:
+            return {"status": "error", "message": "Post not found"}, 404
+
+        author_id, content, _ = post_row[0]
+        author_username = find_username_from_id(author_id) or "Unknown"
+        raw_preview = (content or "").strip()
+        preview = (raw_preview[:40] + "...") if len(raw_preview) > 40 else (raw_preview or "[Media Post]")
+        reason = (data.get('reason') or "").strip()
+
+        safe_reporter = html.escape(str(username))
+        safe_author = html.escape(str(author_username))
+        safe_preview = html.escape(preview)
+
+        alert_text = (
+            f"User {safe_reporter} reported a "
+            f"<a href='/feed/?post={post_id}'>post (#{post_id})</a> "
+            f"by {safe_author}: \"{safe_preview}\""
+        )
+        if reason:
+            alert_text += f" — Reason: \"{html.escape(reason[:120])}\""
+
+        db_sql("INSERT INTO alerts (text, resolved, seen) VALUES (?, 0, 0);", 'reports_alerts', params=[alert_text])
+
+        return {"status": "success", "message": "Post reported successfully"}
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
 

@@ -272,7 +272,7 @@ HAVE A BUG REPORT STATION (there will be tons of bugs, users need a page to repo
 
 Minor To-Dos:
 
-have a report button for each post
+have an admin page that retroctively checks all user pictures and links with a reminder at the top to eventualy have ai precheck
 have ai go through all the "conditional database saftery adds" for example if I said in our chat to make sure all accoutns have this or that feature in it, whereas it should have used a termial command it hardcoded a conditional into the Server.py 🙄
 -okay i findially remembered what this comment meant so i'll write it down here before i forget it. So basically every time I added a feautre or coloumn to a databse (espically accounts.) We would have to insert them into all preexisitng accounts.
 - instead of using a termial command to do it the ai would write coinditioals into server.py... which are harlmess but just uselles code extra processing every time the server starts up... 
