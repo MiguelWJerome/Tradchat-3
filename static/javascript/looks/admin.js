@@ -1,7 +1,7 @@
 // UI/Display layer for Admin Portal
 // Handles all visual elements, list rendering, tab switching, and event interactions
 
-(function() {
+(function () {
     let currentGiphyId = null;
     let currentGifUrl = null;
     let keywordCount = 1;
@@ -286,7 +286,7 @@
                                 <i class="fa-solid fa-user-gear"></i>
                                 <h3>1. ADMIN ACTIONS (USER-SPECIFIC)</h3>
                             </div>
-                            
+
                             <div class="az-target-panel">
                                 <div class="az-select-grp">
                                     <label>SELECT TARGET USER</label>
@@ -519,7 +519,7 @@
                                 <i class="fa-solid fa-user-shield"></i>
                                 <h3>SELECT CHILD ACCOUNT</h3>
                             </div>
-                            
+
                             <div class="az-target-panel">
                                 <div class="az-select-grp">
                                     <label>SELECT TARGET USER</label>
@@ -546,7 +546,7 @@
                             <div class="az-section-header" style="border-bottom: none; padding-bottom: 0; margin-bottom: 20px;">
                                 <h3>Locks & Controls</h3>
                             </div>
-                            
+
                             <div style="display: flex; flex-direction: column; gap: 20px;">
                                 <!-- Control 1: Read DMs -->
                                 <div class="pl-control-item">
@@ -556,7 +556,7 @@
                                         <span class="pl-control-desc">Authorize administrators to read all direct messages sent or received by this user.</span>
                                     </div>
                                 </div>
-                                
+
                                 <!-- Control 2: Content filter -->
                                 <div class="pl-control-item">
                                     <input type="checkbox" id="pl-block-media" style="width: 20px; height: 20px; cursor: pointer; margin-top: 2px;" />
@@ -565,7 +565,7 @@
                                         <span class="pl-control-desc">Block visibility of pictures, posts, videos, or GIFs.</span>
                                     </div>
                                 </div>
-                                
+
                                 <!-- Control 3: DM Lock -->
                                 <div class="pl-control-item" style="flex-direction: column; gap: 6px; align-items: stretch;">
                                     <div style="display: flex; align-items: flex-start; gap: 12px;">
@@ -584,7 +584,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                
+
                                 <!-- Control 4: Curfew -->
                                 <div class="pl-control-item" style="flex-direction: column; gap: 6px; align-items: stretch;">
                                     <div style="display: flex; align-items: flex-start; gap: 12px;">
@@ -617,7 +617,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                
+
                                 <!-- Control 5: Block Games -->
                                 <div class="pl-control-item">
                                     <input type="checkbox" id="pl-block-games" style="width: 20px; height: 20px; cursor: pointer; margin-top: 2px;" />
@@ -626,7 +626,7 @@
                                         <span class="pl-control-desc">Block this child account from playing games.</span>
                                     </div>
                                 </div>
-                                
+
                                 <!-- Save Button -->
                                 <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
                                     <button class="az-btn btn-primary" onclick="saveParentalLocks()" style="width: auto; padding: 10px 24px;">SAVE CHANGES</button>
@@ -654,7 +654,7 @@
                     }
                 });
             }
-            
+
             // Hook checkboxes visibility toggles
             const plDmLockCheck = document.getElementById('pl-dm-lock');
             if (plDmLockCheck) {
@@ -662,7 +662,7 @@
                     document.getElementById('pl-dm-lock-input-grp').style.display = e.target.checked ? 'flex' : 'none';
                 });
             }
-            
+
             const plCurfewCheck = document.getElementById('pl-curfew');
             if (plCurfewCheck) {
                 plCurfewCheck.addEventListener('change', (e) => {
@@ -688,16 +688,16 @@
         const renderRestrictedUsersList = (usernamesArray, showAll = false) => {
             const container = document.getElementById('pl-restricted-list-container');
             if (!container) return;
-            
+
             container.innerHTML = '';
             if (!usernamesArray || usernamesArray.length === 0) {
                 container.innerHTML = '<span style="font-size: 0.85rem; opacity: 0.6; font-style: italic;">No restricted users.</span>';
                 return;
             }
-            
+
             const maxToShow = 5;
             const limit = showAll ? usernamesArray.length : Math.min(usernamesArray.length, maxToShow);
-            
+
             for (let i = 0; i < limit; i++) {
                 const u = usernamesArray[i];
                 const row = document.createElement('div');
@@ -719,7 +719,7 @@
                 `;
                 container.appendChild(row);
             }
-            
+
             if (usernamesArray.length > maxToShow) {
                 const moreCount = usernamesArray.length - maxToShow;
                 const btn = document.createElement('button');
@@ -741,7 +741,7 @@
                 container.appendChild(btn);
             }
         };
-        
+
         window.removeRestrictedUser = (u) => {
             let users = document.pl_restricted_users_list || [];
             users = users.filter(x => x !== u);
@@ -755,7 +755,7 @@
                 alert('Please select a target user first.');
                 return;
             }
-            
+
             const plReadDms = document.getElementById('pl-read-dms').checked;
             const plBlockMedia = document.getElementById('pl-block-media').checked;
             const plDmLock = document.getElementById('pl-dm-lock').checked;
@@ -764,7 +764,7 @@
             const plCurfewOffline = document.getElementById('pl-curfew-offline').value;
             const plCurfewOnline = document.getElementById('pl-curfew-online').value;
             const plBlockGames = document.getElementById('pl-block-games').checked;
-            
+
             AdminNetwork.emitUpdateParentalLocks(username, {
                 readDms: plReadDms,
                 blockMedia: plBlockMedia,
@@ -837,7 +837,7 @@
         const handleTargetAdminData = (res) => {
             if (res.status === 'success') {
                 const username = res.target_user;
-                
+
                 // 1. Update Action Zone if that user is active
                 if (document.az_active_username === username) {
                     document.getElementById('az-target-name').innerText = username;
@@ -855,7 +855,7 @@
                         freezeBtn.innerText = res.frozen ? 'UNFREEZE' : 'FREEZE';
                     }
                 }
-                
+
                 // 2. Update Parental Locks if that user is active
                 if (document.pl_active_username === username) {
                     document.getElementById('pl-target-name').innerText = username;
@@ -868,13 +868,13 @@
                         statusBadge.innerText = res.frozen ? 'Inactive' : 'Active';
                         statusBadge.className = 'az-status-badge ' + (res.frozen ? 'status-inactive' : 'status-active');
                     }
-                    
+
                     // Show controls card
                     const plControlsCard = document.getElementById('pl-controls-card');
                     if (plControlsCard) {
                         plControlsCard.style.display = 'block';
                     }
-                    
+
                     document.getElementById('pl-read-dms').checked = res.pl_read_dms;
                     document.getElementById('pl-block-media').checked = res.pl_block_media;
                     document.getElementById('pl-dm-lock').checked = res.pl_dm_lock;
@@ -882,11 +882,11 @@
                     document.getElementById('pl-curfew-offline').value = res.pl_curfew_offline || '10:00 PM';
                     document.getElementById('pl-curfew-online').value = res.pl_curfew_online || '6:00 AM';
                     document.getElementById('pl-block-games').checked = res.pl_block_games;
-                    
+
                     // Toggle displays
                     document.getElementById('pl-dm-lock-input-grp').style.display = res.pl_dm_lock ? 'flex' : 'none';
                     document.getElementById('pl-curfew-select-grp').style.display = res.pl_curfew ? 'flex' : 'none';
-                    
+
                     // Parse restricted list
                     const restrictedStr = res.pl_restricted_users || '';
                     const restrictedArr = restrictedStr ? restrictedStr.split(',').filter(x => x.length > 0) : [];
@@ -930,7 +930,7 @@
             if (res.status === 'success') {
                 const username = res.target_user;
                 if (typeof Alert === 'function') {
-                    Alert(`Parental settings updated successfully for child username: ${username}!`, () => {}, false, 420, 240);
+                    Alert(`Parental settings updated successfully for child username: ${username}!`, () => { }, false, 420, 240);
                 } else {
                     alert(`Parental settings updated successfully for child username: ${username}!`);
                 }
@@ -942,20 +942,20 @@
         const handleAdminRequestsResults = (requests) => {
             const queueBody = document.getElementById('az-queue-body');
             if (!queueBody) return;
-            
+
             queueBody.innerHTML = '';
             if (requests.length === 0) {
                 queueBody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #888; padding: 16px;">No pending requests requiring approval.</td></tr>';
                 return;
             }
-            
+
             const currentAdmin = localStorage.getItem('username') || sessionStorage.getItem('username') || '';
-            
+
             requests.forEach(req => {
                 const approvals = req.approvals ? req.approvals.split(',').filter(x => x.length > 0) : [];
                 const denials = req.denials ? req.denials.split(',').filter(x => x.length > 0) : [];
                 const threshold = req.action_type === 'delete' ? 3 : 2;
-                
+
                 let actionBadge = '';
                 if (req.action_type === 'freeze') {
                     actionBadge = '<span class="badge-action badge-warning">FREEZE ACCOUNT</span>';
@@ -964,10 +964,10 @@
                 } else if (req.action_type === 'delete') {
                     actionBadge = '<span class="badge-action badge-danger">DELETE ACCOUNT</span>';
                 }
-                
+
                 const hasVoted = approvals.includes(currentAdmin) || denials.includes(currentAdmin);
                 const voteCount = approvals.length;
-                
+
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td>${req.requester}</td>
@@ -981,11 +981,11 @@
                     </td>
                     <td>
                         <div class="az-table-actions">
-                            ${hasVoted ? 
-                                '<span style="color: #888; font-size: 13px;">Voted</span>' : 
-                                `<button class="btn-table btn-accept" onclick="voteAdminAction(${req.id}, 'approve')">APPROVE</button>
+                            ${hasVoted ?
+                        '<span style="color: #888; font-size: 13px;">Voted</span>' :
+                        `<button class="btn-table btn-accept" onclick="voteAdminAction(${req.id}, 'approve')">APPROVE</button>
                                  <button class="btn-table btn-deny" onclick="voteAdminAction(${req.id}, 'deny')">DENY</button>`
-                            }
+                    }
                         </div>
                     </td>
                 `;
@@ -1416,7 +1416,7 @@
             document.getElementById('adv-chat-filter-input').addEventListener('input', filterChatMessages);
             const logContainer = document.getElementById('adv-message-log');
             if (logContainer) logContainer.addEventListener('scroll', handleLogScroll);
-            
+
             document.getElementById('adv-scroll-top-btn').addEventListener('click', () => {
                 const log = document.getElementById('adv-message-log');
                 if (log) log.scrollTop = 0;
@@ -1466,7 +1466,7 @@
 
         const selectAdvUser = (username) => {
             activeSearchUser = username;
-            
+
             // Highlight selected user in list
             document.querySelectorAll('.adv-user-item').forEach(el => {
                 if (el.innerText.includes(`@${username}`)) {
@@ -1478,7 +1478,7 @@
 
             // Loading conversations state
             document.getElementById('adv-chat-list').innerHTML = '<div class="adv-empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading conversations...</div>';
-            
+
             // Reset message view
             document.getElementById('adv-message-log').innerHTML = `
                 <div class="placeholder-view">
@@ -1547,7 +1547,7 @@
             }
 
             const chats = activeConvoType === 'dms' ? activeConversations.dms :
-                          (activeConvoType === 'private_rooms' ? activeConversations.private_rooms : activeConversations.public_rooms);
+                (activeConvoType === 'private_rooms' ? activeConversations.private_rooms : activeConversations.public_rooms);
 
             if (chats.length === 0) {
                 list.innerHTML = `<div class="adv-empty-state">No ${activeConvoType.replace('_', ' ')} found</div>`;
@@ -1559,7 +1559,7 @@
                 const chatId = activeConvoType === 'dms' ? chat.username : chat.name;
                 div.className = `adv-chat-item ${activeChatTargetId === chatId ? 'selected' : ''}`;
                 div.onclick = () => selectAdvChat(chatId, activeConvoType === 'dms' ? `@${chat.username}` : chat.name);
-                
+
                 if (activeConvoType === 'dms') {
                     div.innerHTML = `
                         <div style="display: flex; align-items: center; gap: 8px;">
@@ -1621,7 +1621,7 @@
                 if (!container) return;
 
                 const newMessages = res.messages || [];
-                
+
                 if (res.before_id !== null && res.before_id !== undefined) {
                     isFetchingOlder = false;
                     if (newMessages.length === 0) return; // No more older messages
@@ -1671,12 +1671,12 @@
                 if (msg.id !== undefined && msg.id !== null) {
                     messageEl.setAttribute('data-msg-id', String(msg.id));
                 }
-                
+
                 const colorLight = msg.color_light || '#ffc67b';
                 const colorDark = msg.color_dark || '#7e0808';
-                
-                const bubbleStyle = isFromTarget 
-                    ? `background: ${colorLight}; border-color: ${colorDark};` 
+
+                const bubbleStyle = isFromTarget
+                    ? `background: ${colorLight}; border-color: ${colorDark};`
                     : `background: #ffffff; border-color: #000000;`;
 
                 const uploadParts = (msg.upload || '').split('|').map(s => s.trim()).filter(Boolean);
@@ -1733,6 +1733,306 @@
             }, 350);
         };
 
+        // --- Publish Tools ---
+        const loadPublish = () => {
+            let pubMode = 'manual';
+            let pubCoverFile = null;
+            let pubHtmlFile = null;
+            let pubImageFile = null;
+
+            contentPane.innerHTML = `
+                <div class="tab-view active">
+                    <div class="publish-view">
+                        <!-- Header Title -->
+                        <div class="az-header">
+                            <div class="az-title-grp">
+                                <h2>PUBLISH NEWS ARTICLE</h2>
+                            </div>
+                        </div>
+
+                        <div class="az-section">
+                            <!-- Mode Toggle -->
+                            <div class="pub-mode-toggle">
+                                <button type="button" class="pub-mode-btn active" id="pub-mode-manual">
+                                    <i class="fa-solid fa-pen-to-square"></i> Manual Input
+                                </button>
+                                <button type="button" class="pub-mode-btn" id="pub-mode-files">
+                                    <i class="fa-solid fa-file-import"></i> Insert Files
+                                </button>
+                            </div>
+
+                            <div id="pub-status-msg" class="gif-status-msg"></div>
+
+                            <!-- Manual Input Panel -->
+                            <div id="pub-manual-panel" class="pub-panel" style="display: flex;">
+                                <div class="pub-field-grp">
+                                    <label class="pub-field-label" for="pub-title-input">Title</label>
+                                    <input type="text" id="pub-title-input" class="pub-title-input" placeholder="Enter the article title..." maxlength="80" />
+                                </div>
+
+                                <div class="pub-field-grp">
+                                    <label class="pub-field-label">Background Image</label>
+                                    <div class="pub-dropzone" id="pub-cover-zone">
+                                        <i class="fa-solid fa-image"></i>
+                                        <span class="dz-title">Choose a background image</span>
+                                        <span class="dz-hint">Click or drag & drop (PNG, JPG, GIF, WEBP)</span>
+                                    </div>
+                                    <input type="file" id="pub-cover-input" accept="image/*" style="display: none;" />
+                                    <div class="pub-preview-wrap" id="pub-cover-preview-wrap">
+                                        <img id="pub-cover-preview" class="pub-preview-img" alt="Background preview" />
+                                        <button type="button" class="pub-remove-btn" id="pub-cover-remove" title="Remove image">
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="pub-field-grp">
+                                    <label class="pub-field-label">Article Content</label>
+                                    <div class="pub-toolbar" id="pub-toolbar">
+                                        <button type="button" class="pub-tool-btn" data-cmd="bold" title="Bold"><i class="fa-solid fa-bold"></i></button>
+                                        <button type="button" class="pub-tool-btn" data-cmd="italic" title="Italic"><i class="fa-solid fa-italic"></i></button>
+                                        <button type="button" class="pub-tool-btn" data-cmd="underline" title="Underline"><i class="fa-solid fa-underline"></i></button>
+                                        <button type="button" class="pub-tool-btn text-btn" data-cmd="formatBlock" data-value="H1" title="Heading 1">H1</button>
+                                        <button type="button" class="pub-tool-btn text-btn" data-cmd="formatBlock" data-value="H3" title="Heading 3">H3</button>
+                                        <button type="button" class="pub-tool-btn" data-cmd="insertUnorderedList" title="Bullet list"><i class="fa-solid fa-list-ul"></i></button>
+                                        <button type="button" class="pub-tool-btn" data-cmd="insertOrderedList" title="Numbered list"><i class="fa-solid fa-list-ol"></i></button>
+                                        <button type="button" class="pub-tool-btn" data-cmd="createLink" title="Insert link"><i class="fa-solid fa-link"></i></button>
+                                        <button type="button" class="pub-tool-btn" data-cmd="removeFormat" title="Clear formatting"><i class="fa-solid fa-eraser"></i></button>
+                                    </div>
+                                    <div id="pub-editor" class="pub-editor" contenteditable="true" data-placeholder="Write the article content here..."></div>
+                                </div>
+                            </div>
+
+                            <!-- Insert Files Panel -->
+                            <div id="pub-files-panel" class="pub-panel" style="display: none;">
+                                <div class="pub-field-grp">
+                                    <label class="pub-field-label">HTML File</label>
+                                    <div class="pub-dropzone" id="pub-html-zone">
+                                        <i class="fa-solid fa-file-code"></i>
+                                        <span class="dz-title" id="pub-html-title">Choose an HTML file</span>
+                                        <span class="dz-hint">Click or drag &amp; drop (.html) — the file name becomes the article title</span>
+                                    </div>
+                                    <input type="file" id="pub-html-input" accept=".html,text/html" style="display: none;" />
+                                </div>
+
+                                <div class="pub-field-grp">
+                                    <label class="pub-field-label">Background Image</label>
+                                    <div class="pub-dropzone" id="pub-image-zone">
+                                        <i class="fa-solid fa-image"></i>
+                                        <span class="dz-title">Choose a background image</span>
+                                        <span class="dz-hint">Click or drag & drop (PNG, JPG, GIF, WEBP)</span>
+                                    </div>
+                                    <input type="file" id="pub-image-input" accept="image/*" style="display: none;" />
+                                    <div class="pub-preview-wrap" id="pub-image-preview-wrap">
+                                        <img id="pub-image-preview" class="pub-preview-img" alt="Background preview" />
+                                        <button type="button" class="pub-remove-btn" id="pub-image-remove" title="Remove image">
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Publish Button -->
+                            <div class="pub-publish-footer">
+                                <button class="az-btn btn-primary pub-publish-btn" id="pub-publish-btn">PUBLISH</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const modeManualBtn = document.getElementById('pub-mode-manual');
+            const modeFilesBtn = document.getElementById('pub-mode-files');
+            const manualPanel = document.getElementById('pub-manual-panel');
+            const filesPanel = document.getElementById('pub-files-panel');
+            const statusMsg = document.getElementById('pub-status-msg');
+            const editor = document.getElementById('pub-editor');
+            const publishBtn = document.getElementById('pub-publish-btn');
+
+            const setPubStatus = (message, type) => {
+                statusMsg.textContent = message;
+                statusMsg.className = 'gif-status-msg' + (type ? ' ' + type : '');
+                if (type === 'success') {
+                    setTimeout(() => {
+                        statusMsg.className = 'gif-status-msg';
+                        statusMsg.textContent = '';
+                    }, 6000);
+                }
+            };
+
+            const switchMode = (mode) => {
+                pubMode = mode;
+                modeManualBtn.classList.toggle('active', mode === 'manual');
+                modeFilesBtn.classList.toggle('active', mode === 'files');
+                manualPanel.style.display = mode === 'manual' ? 'flex' : 'none';
+                filesPanel.style.display = mode === 'files' ? 'flex' : 'none';
+            };
+
+            modeManualBtn.addEventListener('click', () => switchMode('manual'));
+            modeFilesBtn.addEventListener('click', () => switchMode('files'));
+
+            // Formatting toolbar
+            document.querySelectorAll('#pub-toolbar .pub-tool-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const cmd = btn.getAttribute('data-cmd');
+                    if (cmd === 'createLink') {
+                        const url = prompt('Enter the link URL:');
+                        if (url) document.execCommand('createLink', false, url);
+                    } else {
+                        document.execCommand(cmd, false, btn.getAttribute('data-value') || null);
+                    }
+                    editor.focus();
+                });
+            });
+
+            const showCoverPreview = (wrapId, imgId, file) => {
+                const wrap = document.getElementById(wrapId);
+                const img = document.getElementById(imgId);
+                if (img.dataset.objectUrl) URL.revokeObjectURL(img.dataset.objectUrl);
+                img.dataset.objectUrl = URL.createObjectURL(file);
+                img.src = img.dataset.objectUrl;
+                wrap.style.display = 'block';
+            };
+
+            const bindDropzone = (zoneId, inputId, onFile) => {
+                const zone = document.getElementById(zoneId);
+                const input = document.getElementById(inputId);
+                if (!zone || !input) return;
+                zone.addEventListener('click', () => input.click());
+                input.addEventListener('change', () => {
+                    if (input.files && input.files[0]) onFile(input.files[0]);
+                });
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    zone.classList.add('dragover');
+                });
+                zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('dragover');
+                    if (e.dataTransfer.files && e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
+                });
+            };
+
+            const clearManualCover = () => {
+                pubCoverFile = null;
+                const img = document.getElementById('pub-cover-preview');
+                if (img.dataset.objectUrl) URL.revokeObjectURL(img.dataset.objectUrl);
+                document.getElementById('pub-cover-preview-wrap').style.display = 'none';
+                document.getElementById('pub-cover-input').value = '';
+            };
+
+            const setManualCover = (file) => {
+                if (!file) return;
+                if (!file.type || !file.type.startsWith('image/')) {
+                    setPubStatus('Please choose an image file (PNG, JPG, GIF, WEBP).', 'error');
+                    return;
+                }
+                pubCoverFile = file;
+                showCoverPreview('pub-cover-preview-wrap', 'pub-cover-preview', file);
+            };
+
+            const clearFilesImage = () => {
+                pubImageFile = null;
+                const img = document.getElementById('pub-image-preview');
+                if (img.dataset.objectUrl) URL.revokeObjectURL(img.dataset.objectUrl);
+                document.getElementById('pub-image-preview-wrap').style.display = 'none';
+                document.getElementById('pub-image-input').value = '';
+            };
+
+            const setFilesImage = (file) => {
+                if (!file) return;
+                if (!file.type || !file.type.startsWith('image/')) {
+                    setPubStatus('Please choose an image file (PNG, JPG, GIF, WEBP).', 'error');
+                    return;
+                }
+                pubImageFile = file;
+                showCoverPreview('pub-image-preview-wrap', 'pub-image-preview', file);
+            };
+
+            const clearHtmlFile = () => {
+                pubHtmlFile = null;
+                document.getElementById('pub-html-input').value = '';
+                document.getElementById('pub-html-title').textContent = 'Choose an HTML file';
+                document.getElementById('pub-html-zone').classList.remove('file-selected');
+            };
+
+            const setHtmlFile = (file) => {
+                if (!file) return;
+                if (!file.name.toLowerCase().endsWith('.html')) {
+                    setPubStatus('Only .html files are allowed.', 'error');
+                    return;
+                }
+                pubHtmlFile = file;
+                document.getElementById('pub-html-title').textContent = file.name;
+                document.getElementById('pub-html-zone').classList.add('file-selected');
+            };
+
+            bindDropzone('pub-cover-zone', 'pub-cover-input', setManualCover);
+            document.getElementById('pub-cover-remove').addEventListener('click', clearManualCover);
+
+            bindDropzone('pub-html-zone', 'pub-html-input', setHtmlFile);
+            document.getElementById('pub-html-zone').addEventListener('click', (e) => {
+                if (pubHtmlFile && e.target.closest('.pub-remove-btn')) clearHtmlFile();
+            });
+
+            bindDropzone('pub-image-zone', 'pub-image-input', setFilesImage);
+            document.getElementById('pub-image-remove').addEventListener('click', clearFilesImage);
+
+            const resetPublishForm = () => {
+                document.getElementById('pub-title-input').value = '';
+                editor.innerHTML = '';
+                clearManualCover();
+                clearHtmlFile();
+                clearFilesImage();
+            };
+
+            const handlePublish = () => {
+                const formData = new FormData();
+                let coverFile = null;
+
+                if (pubMode === 'manual') {
+                    const title = document.getElementById('pub-title-input').value.trim();
+                    const bodyText = editor.innerText.trim();
+                    if (!title) { setPubStatus('Please enter a title.', 'error'); return; }
+                    if (!bodyText) { setPubStatus('Please write some content first.', 'error'); return; }
+                    if (!pubCoverFile) { setPubStatus('Please choose a background image.', 'error'); return; }
+                    formData.append('mode', 'manual');
+                    formData.append('title', title);
+                    formData.append('body', editor.innerHTML);
+                    coverFile = pubCoverFile;
+                } else {
+                    if (!pubHtmlFile) { setPubStatus('Please choose an HTML file.', 'error'); return; }
+                    if (!pubImageFile) { setPubStatus('Please choose a background image.', 'error'); return; }
+                    formData.append('mode', 'files');
+                    formData.append('html_file', pubHtmlFile);
+                    coverFile = pubImageFile;
+                }
+
+                formData.append('cover', coverFile);
+
+                publishBtn.disabled = true;
+                publishBtn.textContent = 'PUBLISHING...';
+                AdminNetwork.publishArticle(formData)
+                    .then(res => {
+                        if (res && res.status === 'success') {
+                            setPubStatus(res.message || 'Article published successfully!', 'success');
+                            resetPublishForm();
+                        } else {
+                            setPubStatus((res && res.message) || 'Failed to publish the article.', 'error');
+                        }
+                    })
+                    .catch(() => setPubStatus('Failed to communicate with the server.', 'error'))
+                    .finally(() => {
+                        publishBtn.disabled = false;
+                        publishBtn.textContent = 'PUBLISH';
+                    });
+            };
+
+            publishBtn.addEventListener('click', handlePublish);
+        };
+
         // Tab content descriptions
         const tabData = {
             'reports': {
@@ -1765,7 +2065,7 @@
         menuItems.forEach(item => {
             item.addEventListener('click', (e) => {
                 e.preventDefault();
-                
+
                 menuItems.forEach(mi => mi.classList.remove('active'));
                 item.classList.add('active');
 
@@ -1794,6 +2094,11 @@
                     return;
                 }
 
+                if (target === 'publish') {
+                    loadPublish();
+                    return;
+                }
+
                 if (target === 'parental-locks') {
                     loadParentalLocks();
                     return;
@@ -1815,7 +2120,7 @@
                 }
 
                 const data = tabData[target] || { title: 'Admin Section', icon: 'fa-gears', desc: 'Administrative tools and configuration settings.' };
-                
+
                 contentPane.innerHTML = `
                     <div class="tab-view active">
                         <div class="placeholder-view">
