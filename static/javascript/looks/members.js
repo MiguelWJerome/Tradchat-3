@@ -164,7 +164,9 @@ window.renderMembers = function (members) {
       }
     }
 
-    const postsBtnHtml = `<a href="/feed/?user=${encodeURIComponent(member.username)}" class="member-posts-btn" title="View ${member.first_name}'s posts"><i class="fa-regular fa-newspaper"></i> <span>Posts</span></a>`;
+    const postsBtnHtml = (window.APP_CONFIG && window.APP_CONFIG.plBlockMedia)
+      ? ''
+      : `<a href="/feed/?user=${encodeURIComponent(member.username)}" class="member-posts-btn" title="View ${member.first_name}'s posts"><i class="fa-regular fa-newspaper"></i> <span>Posts</span></a>`;
     const actionsHtml = `<div class="member-card-actions">${buttonHtml}${postsBtnHtml}</div>`;
 
     // Create avatar initials placeholder in case image load fails

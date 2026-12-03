@@ -259,7 +259,7 @@ The admins can publish news articles, events, and ads here
 
 Major To-Dos:
 
-News Page
+Add Sign-Up Page
 Revamp Welcome Page
 Set up event system
 get gif database full
@@ -272,15 +272,22 @@ HAVE A BUG REPORT STATION (there will be tons of bugs, users need a page to repo
 
 Minor To-Dos:
 
-have an admin page that retroctively checks all user pictures and links with a reminder at the top to eventualy have ai precheck
+make the block gaming parental control works and 
+promote people past a stage when you're choosing room roles
+standerize sans serif on chat platofrm by default and they can change
+MAKE COPPA REGUlATIONS (if child is under 13... he must hve explict parental consent)
+make space descprition work for chat rooms or dms IG
+have hte apps and integration say UNDER CONCSTURCTION
+
+
+RIGHT BEFORE RELEASE
+
 have ai go through all the "conditional database saftery adds" for example if I said in our chat to make sure all accoutns have this or that feature in it, whereas it should have used a termial command it hardcoded a conditional into the Server.py 🙄
 -okay i findially remembered what this comment meant so i'll write it down here before i forget it. So basically every time I added a feautre or coloumn to a databse (espically accounts.) We would have to insert them into all preexisitng accounts.
 - instead of using a termial command to do it the ai would write coinditioals into server.py... which are harlmess but just uselles code extra processing every time the server starts up... 
 finish publish on the admin page
-make the block gaming parental control works and make parental control "block media" also block posts once posts are made
-promote people past a stage when you're choosing room roles
-standerize sans serif on chat platofrm by default and they can change
-MAKE COPPA REGUlATIONS (if child is under 13... he must hve explict parental consent)
+make sure the name tradchat isn't hardcoded anywhere
+delte all 
 
 
 RELEASE TRADCHAT

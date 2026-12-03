@@ -17,11 +17,13 @@
           <div class="tab-icon-wrap"><i class="fa-solid fa-user-circle"></i></div>
           <span class="tab-label">Profile</span>
         </li>
+        {% if not pl_block_media %}
         <li class="tab-item" data-tab="posts">
           <div class="tab-icon-wrap"><i class="fa-solid fa-images"></i></div>
           <span class="tab-label">Posts</span>
           <span class="notification-dot" id="posts-notification-dot"></span>
         </li>
+        {% endif %}
         <li class="tab-item" data-tab="theme">
           <div class="tab-icon-wrap"><i class="fa-solid fa-palette"></i></div>
           <span class="tab-label">Theme</span>

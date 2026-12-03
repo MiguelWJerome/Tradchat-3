@@ -5,7 +5,8 @@ window.APP_CONFIG = (function () {
         appName: ds.appName || 'TradChat',
         instanceId: instanceId,
         uploadBaseUrl: ds.uploadBase || ('/static/uploads/' + instanceId),
-        avatarBaseUrl: ds.avatarBase || ('/static/uploads/' + instanceId + '/profile-pictures')
+        avatarBaseUrl: ds.avatarBase || ('/static/uploads/' + instanceId + '/profile-pictures'),
+        plBlockMedia: ds.plBlockMedia === 'true'
     };
 })();
 

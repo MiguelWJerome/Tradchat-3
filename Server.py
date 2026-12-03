@@ -2010,6 +2010,14 @@ def get_feed_post_comments_tree(post_id, viewer_id=None, friend_ids=None):
     return root_comments
 
 
+def _user_has_block_media(username):
+    """Return True if the user has the pl_block_media parental lock enabled."""
+    if not username:
+        return False
+    row = db_sql("SELECT pl_block_media FROM accounts WHERE LOWER(username) = LOWER(?);", 'accounts', params=[username])
+    return bool(row and row[0] and row[0][0])
+
+
 def get_feed_posts_data(viewer_username, limit=50, offset=0, filter_username=None, focus_post_id=None):
     """Fetch structured feed posts with multi-media, reaction tallies, and threaded comments.
     If filter_username is provided, fetches ONLY that specific user's posts in strict chronological
@@ -2022,6 +2030,7 @@ def get_feed_posts_data(viewer_username, limit=50, offset=0, filter_username=Non
         pl_row = db_sql("SELECT pl_block_media FROM accounts WHERE username = ?;", 'accounts', params=[viewer_username])
         if pl_row and pl_row[0] and pl_row[0][0]:
             viewer_pl_block = True
+            return []
 
         if viewer_id:
             f_row = db_sql("SELECT friends FROM accounts WHERE id = ?;", 'accounts', params=[viewer_id])
@@ -2292,6 +2301,9 @@ def feed():
         if not username or not check_credentials(username, password):
             return redirect('/')
 
+        if _user_has_block_media(username):
+            return redirect('/home/')
+
         theme_info = db_sql("SELECT theme, is_solid_color FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
         theme = theme_info[0][0] if theme_info else 'classic'
         is_solid_color = bool(theme_info[0][1]) if (theme_info and len(theme_info[0]) > 1 and theme_info[0][1]) else (theme.startswith('#') if theme else False)
@@ -2343,6 +2355,9 @@ def api_get_feed_posts():
         if not username or not check_credentials(username, password):
             return {"status": "error", "message": "Unauthorized"}, 401
 
+        if _user_has_block_media(username):
+            return {"status": "error", "message": "Posts and media are restricted by your parental controls."}, 403
+
         filter_user = request.args.get('user') or request.args.get('author')
         if filter_user:
             filter_user = filter_user.strip()
@@ -2365,12 +2380,16 @@ def api_create_feed_post():
             return {"status": "error", "message": "Unauthorized"}, 401
 
         user_id = find_account_id_or_password_or_gender(username, 'id')
+        if _user_has_block_media(username):
+            return {"status": "error", "message": "Posts and media are restricted by your parental controls."}, 403
         frozen_check = db_sql("SELECT frozen FROM accounts WHERE id = ?;", 'accounts', params=[user_id])
         if frozen_check and frozen_check[0][0]:
             return {"status": "error", "message": "Account is frozen"}, 403
 
         pl_block = db_sql("SELECT pl_block_media FROM accounts WHERE id = ?;", 'accounts', params=[user_id])
         media_restricted = bool(pl_block and pl_block[0] and pl_block[0][0])
+        if media_restricted:
+            return {"status": "error", "message": "Posts and media are restricted by your parental controls."}, 403
 
         content = ""
         media_items = []
@@ -2468,6 +2487,8 @@ def api_react_feed_post(post_id):
             return {"status": "error", "message": "Unauthorized"}, 401
 
         user_id = find_account_id_or_password_or_gender(username, 'id')
+        if _user_has_block_media(username):
+            return {"status": "error", "message": "Posts and media are restricted by your parental controls."}, 403
         frozen_check = db_sql("SELECT frozen FROM accounts WHERE id = ?;", 'accounts', params=[user_id])
         if frozen_check and frozen_check[0][0]:
             return {"status": "error", "message": "Account is frozen"}, 403
@@ -2494,6 +2515,9 @@ def api_feed_post_comments(post_id):
             return {"status": "error", "message": "Unauthorized"}, 401
 
         user_id = find_account_id_or_password_or_gender(username, 'id')
+
+        if _user_has_block_media(username):
+            return {"status": "error", "message": "Posts and media are restricted by your parental controls."}, 403
 
         if request.method == 'GET':
             friend_ids = set()
@@ -2536,6 +2560,8 @@ def api_react_feed_comment(comment_id):
             return {"status": "error", "message": "Unauthorized"}, 401
 
         user_id = find_account_id_or_password_or_gender(username, 'id')
+        if _user_has_block_media(username):
+            return {"status": "error", "message": "Posts and media are restricted by your parental controls."}, 403
         frozen_check = db_sql("SELECT frozen FROM accounts WHERE id = ?;", 'accounts', params=[user_id])
         if frozen_check and frozen_check[0][0]:
             return {"status": "error", "message": "Account is frozen"}, 403
