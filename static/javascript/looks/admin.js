@@ -1763,18 +1763,42 @@
 
                             <div id="pub-status-msg" class="gif-status-msg"></div>
 
+                            <!-- Shared Category, Description & Featured Metadata -->
+                            <div class="pub-meta-grid">
+                                <div class="pub-field-grp">
+                                    <label class="pub-field-label" for="pub-category-select">Category</label>
+                                    <select id="pub-category-select" class="pub-select">
+                                        <option value="announcements">Announcements</option>
+                                        <option value="community">Community</option>
+                                        <option value="site updates">Site updates</option>
+                                    </select>
+                                </div>
+                                <div class="pub-field-grp pub-featured-grp">
+                                    <label class="pub-field-label" for="pub-featured-checkbox">Featured</label>
+                                    <label class="pub-featured-toggle">
+                                        <input type="checkbox" id="pub-featured-checkbox" />
+                                        <span>Pin as Featured Article</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="pub-field-grp" style="margin-bottom: 18px;">
+                                <label class="pub-field-label" for="pub-description-input">Short Description <span class="pub-optional-hint">(optional — saved as description.txt)</span></label>
+                                <input type="text" id="pub-description-input" class="pub-title-input" placeholder="Short summary shown on the news card..." maxlength="220" />
+                            </div>
+
                             <!-- Manual Input Panel -->
                             <div id="pub-manual-panel" class="pub-panel" style="display: flex;">
                                 <div class="pub-field-grp">
-                                    <label class="pub-field-label" for="pub-title-input">Title</label>
+                                    <label class="pub-field-label" for="pub-title-input">Article Title</label>
                                     <input type="text" id="pub-title-input" class="pub-title-input" placeholder="Enter the article title..." maxlength="80" />
                                 </div>
 
                                 <div class="pub-field-grp">
-                                    <label class="pub-field-label">Background Image</label>
+                                    <label class="pub-field-label">Icon / Cover Image</label>
                                     <div class="pub-dropzone" id="pub-cover-zone">
                                         <i class="fa-solid fa-image"></i>
-                                        <span class="dz-title">Choose a background image</span>
+                                        <span class="dz-title">Choose an icon / cover image</span>
                                         <span class="dz-hint">Click or drag & drop (PNG, JPG, GIF, WEBP)</span>
                                     </div>
                                     <input type="file" id="pub-cover-input" accept="image/*" style="display: none;" />
@@ -1806,20 +1830,25 @@
                             <!-- Insert Files Panel -->
                             <div id="pub-files-panel" class="pub-panel" style="display: none;">
                                 <div class="pub-field-grp">
+                                    <label class="pub-field-label" for="pub-files-title-input">Article Name / Title</label>
+                                    <input type="text" id="pub-files-title-input" class="pub-title-input" placeholder="Enter the article title..." maxlength="80" />
+                                </div>
+
+                                <div class="pub-field-grp">
                                     <label class="pub-field-label">HTML File</label>
                                     <div class="pub-dropzone" id="pub-html-zone">
                                         <i class="fa-solid fa-file-code"></i>
                                         <span class="dz-title" id="pub-html-title">Choose an HTML file</span>
-                                        <span class="dz-hint">Click or drag &amp; drop (.html) — the file name becomes the article title</span>
+                                        <span class="dz-hint">Click or drag &amp; drop (.html) — auto-fills title if blank</span>
                                     </div>
                                     <input type="file" id="pub-html-input" accept=".html,text/html" style="display: none;" />
                                 </div>
 
                                 <div class="pub-field-grp">
-                                    <label class="pub-field-label">Background Image</label>
+                                    <label class="pub-field-label">Icon / Cover Image</label>
                                     <div class="pub-dropzone" id="pub-image-zone">
                                         <i class="fa-solid fa-image"></i>
-                                        <span class="dz-title">Choose a background image</span>
+                                        <span class="dz-title">Choose an icon / cover image</span>
                                         <span class="dz-hint">Click or drag & drop (PNG, JPG, GIF, WEBP)</span>
                                     </div>
                                     <input type="file" id="pub-image-input" accept="image/*" style="display: none;" />
@@ -1967,6 +1996,10 @@
                 pubHtmlFile = file;
                 document.getElementById('pub-html-title').textContent = file.name;
                 document.getElementById('pub-html-zone').classList.add('file-selected');
+                const filesTitleInput = document.getElementById('pub-files-title-input');
+                if (filesTitleInput && !filesTitleInput.value.trim()) {
+                    filesTitleInput.value = file.name.replace(/\.html$/i, '').trim();
+                }
             };
 
             bindDropzone('pub-cover-zone', 'pub-cover-input', setManualCover);
@@ -1982,6 +2015,12 @@
 
             const resetPublishForm = () => {
                 document.getElementById('pub-title-input').value = '';
+                const filesTitleInput = document.getElementById('pub-files-title-input');
+                if (filesTitleInput) filesTitleInput.value = '';
+                const descInput = document.getElementById('pub-description-input');
+                if (descInput) descInput.value = '';
+                const featCb = document.getElementById('pub-featured-checkbox');
+                if (featCb) featCb.checked = false;
                 editor.innerHTML = '';
                 clearManualCover();
                 clearHtmlFile();
@@ -1991,21 +2030,31 @@
             const handlePublish = () => {
                 const formData = new FormData();
                 let coverFile = null;
+                const category = document.getElementById('pub-category-select').value;
+                const description = document.getElementById('pub-description-input').value.trim();
+                const isFeatured = document.getElementById('pub-featured-checkbox').checked;
+
+                formData.append('category', category);
+                formData.append('description', description);
+                formData.append('featured', isFeatured ? '1' : '0');
 
                 if (pubMode === 'manual') {
                     const title = document.getElementById('pub-title-input').value.trim();
                     const bodyText = editor.innerText.trim();
                     if (!title) { setPubStatus('Please enter a title.', 'error'); return; }
                     if (!bodyText) { setPubStatus('Please write some content first.', 'error'); return; }
-                    if (!pubCoverFile) { setPubStatus('Please choose a background image.', 'error'); return; }
+                    if (!pubCoverFile) { setPubStatus('Please choose an icon / cover image.', 'error'); return; }
                     formData.append('mode', 'manual');
                     formData.append('title', title);
                     formData.append('body', editor.innerHTML);
                     coverFile = pubCoverFile;
                 } else {
+                    const filesTitle = document.getElementById('pub-files-title-input').value.trim();
+                    if (!filesTitle) { setPubStatus('Please enter an article name / title.', 'error'); return; }
                     if (!pubHtmlFile) { setPubStatus('Please choose an HTML file.', 'error'); return; }
-                    if (!pubImageFile) { setPubStatus('Please choose a background image.', 'error'); return; }
+                    if (!pubImageFile) { setPubStatus('Please choose an icon / cover image.', 'error'); return; }
                     formData.append('mode', 'files');
+                    formData.append('title', filesTitle);
                     formData.append('html_file', pubHtmlFile);
                     coverFile = pubImageFile;
                 }

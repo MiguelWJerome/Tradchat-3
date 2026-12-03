@@ -2589,6 +2589,95 @@ def api_delete_feed_comment(comment_id):
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
 
+NEWS_CATEGORIES = {
+    'announcements': {'key': 'announcements', 'badge': 'ANNOUNCEMENT', 'label': 'Announcements'},
+    'community': {'key': 'community', 'badge': 'COMMUNITY', 'label': 'Community'},
+    'site updates': {'key': 'site_updates', 'badge': 'SITE UPDATE', 'label': 'Site updates'},
+}
+
+
+def _load_news_articles():
+    """Load articles from static/news/<category>/<article>/ subfolders."""
+    news_dir = 'static/news'
+    articles = []
+    if not os.path.exists(news_dir):
+        return articles
+
+    for cat_folder, cat_meta in NEWS_CATEGORIES.items():
+        cat_path = os.path.join(news_dir, cat_folder)
+        if not os.path.isdir(cat_path):
+            continue
+        for folder in os.listdir(cat_path):
+            folder_path = os.path.join(cat_path, folder)
+            if not os.path.isdir(folder_path):
+                continue
+
+            num_file = os.path.join(folder_path, 'number.txt')
+            content_file = os.path.join(folder_path, 'content.html')
+            if not os.path.exists(content_file):
+                content_file = os.path.join(folder_path, 'bodyInfo.html')
+            desc_file = os.path.join(folder_path, 'description.txt')
+            featured_file = os.path.join(folder_path, 'featured.txt')
+
+            icon_name = 'icon.png' if os.path.exists(os.path.join(folder_path, 'icon.png')) else 'cover.png'
+            icon_url = f"/static/news/{urllib.parse.quote(cat_folder)}/{urllib.parse.quote(folder)}/{icon_name}"
+
+            sort_num = 0
+            if os.path.exists(num_file):
+                try:
+                    with open(num_file, 'r', encoding='utf-8') as f:
+                        sort_num = int(f.read().strip())
+                except Exception:
+                    pass
+
+            body_content = ""
+            if os.path.exists(content_file):
+                try:
+                    with open(content_file, 'r', encoding='utf-8') as f:
+                        body_content = f.read()
+                except Exception:
+                    pass
+
+            snippet = ""
+            if os.path.exists(desc_file):
+                try:
+                    with open(desc_file, 'r', encoding='utf-8') as f:
+                        snippet = f.read().strip()
+                except Exception:
+                    pass
+            if not snippet and body_content:
+                plain = re.sub(r'<[^>]+>', ' ', body_content)
+                plain = re.sub(r'\s+', ' ', plain).strip()
+                snippet = (plain[:125] + '...') if len(plain) > 125 else plain
+
+            is_featured = False
+            if os.path.exists(featured_file):
+                try:
+                    with open(featured_file, 'r', encoding='utf-8') as f:
+                        is_featured = f.read().strip().lower() in ('1', 'true', 'yes')
+                except Exception:
+                    pass
+
+            slug = re.sub(r'[^a-zA-Z0-9-]+', '-', folder.strip()).strip('-').lower()
+            articles.append({
+                'title': folder,
+                'slug': slug,
+                'category_folder': cat_folder,
+                'category_key': cat_meta['key'],
+                'category_badge': cat_meta['badge'],
+                'category_label': cat_meta['label'],
+                'cover': icon_url,
+                'icon': icon_url,
+                'body': body_content,
+                'snippet': snippet,
+                'number': sort_num,
+                'featured': is_featured,
+            })
+
+    articles.sort(key=lambda x: (-int(x['number']), x['title'].lower()))
+    return articles
+
+
 @app.route('/news/')
 @app.route('/news/<articlename>/')
 def news(articlename=None):
@@ -2604,46 +2693,10 @@ def news(articlename=None):
 
             update_presence(username, request)
 
-            news_dir = 'static/news'
-            articles = []
-            if os.path.exists(news_dir):
-                for folder in os.listdir(news_dir):
-                    folder_path = os.path.join(news_dir, folder)
-                    if os.path.isdir(folder_path):
-                        num_file = os.path.join(folder_path, 'number.txt')
-                        body_file = os.path.join(folder_path, 'bodyInfo.html')
-                        cover_file = f'/static/news/{folder}/cover.png'
-
-                        sort_num = 999
-                        if os.path.exists(num_file):
-                            try:
-                                with open(num_file, 'r', encoding='utf-8') as f:
-                                    sort_num = int(f.read().strip())
-                            except Exception:
-                                pass
-
-                        body_content = ""
-                        snippet = ""
-                        if os.path.exists(body_file):
-                            try:
-                                with open(body_file, 'r', encoding='utf-8') as f:
-                                    body_content = f.read()
-                                    snippet_text = re.sub('<[^<]+?>', '', body_content)
-                                    snippet = (snippet_text[:110] + '...') if len(snippet_text) > 110 else snippet_text
-                            except Exception:
-                                pass
-
-                        slug = folder.replace(' ', '-')
-                        articles.append({
-                            'title': folder,
-                            'slug': slug,
-                            'cover': cover_file,
-                            'body': body_content,
-                            'snippet': snippet,
-                            'number': sort_num
-                        })
-
-            articles.sort(key=lambda x: x['number'])
+            articles = _load_news_articles()
+            featured_article = next((a for a in articles if a['featured']), None)
+            if not featured_article and articles:
+                featured_article = articles[0]
 
             selected_article = None
             if articlename:
@@ -2655,6 +2708,22 @@ def news(articlename=None):
 
             is_admin_user = bool(find_account_id_or_password_or_gender(username, 'admin'))
 
+            if articlename:
+                if not selected_article:
+                    return redirect('/news/')
+                return render_template(
+                    'news_article.html',
+                    theme=theme,
+                    is_solid_color=is_solid_color,
+                    color_dark=colors['color_dark'],
+                    color_medium=colors['color_medium'],
+                    color_light=colors['color_light'],
+                    username=username,
+                    article=selected_article,
+                    active_page='news',
+                    is_admin_user=is_admin_user
+                )
+
             return render_template(
                 'news.html',
                 theme=theme,
@@ -2664,7 +2733,7 @@ def news(articlename=None):
                 color_light=colors['color_light'],
                 username=username,
                 articles=articles,
-                selected_article=selected_article,
+                featured_article=featured_article,
                 active_page='news',
                 is_admin_user=is_admin_user
             )
@@ -3455,24 +3524,30 @@ def admin_publish_article():
         if mode not in ('manual', 'files'):
             return {"status": "error", "message": "Invalid publish mode."}, 400
 
+        raw_category = (request.form.get('category') or 'announcements').strip().lower().replace('_', ' ')
+        if raw_category not in NEWS_CATEGORIES:
+            return {"status": "error", "message": "Invalid category. Choose Announcements, Community, or Site updates."}, 400
+
+        description = (request.form.get('description') or '').strip()
+        is_featured = str(request.form.get('featured') or '').strip().lower() in ('1', 'true', 'yes', 'on')
+
         cover = request.files.get('cover')
         if not cover or not cover.filename:
-            return {"status": "error", "message": "A background image is required."}, 400
+            return {"status": "error", "message": "An icon / cover image is required."}, 400
 
         # Cover image validation: real image extension AND image MIME type
         cover_ext = cover.filename.rsplit('.', 1)[-1].lower() if '.' in cover.filename else ''
         cover_mime = getattr(cover, 'mimetype', '') or ''
         if cover_ext not in {'png', 'jpg', 'jpeg', 'gif', 'webp'} or not cover_mime.startswith('image/'):
-            return {"status": "error", "message": "The background must be an image (PNG, JPG, GIF, WEBP)."}, 400
+            return {"status": "error", "message": "The icon / cover must be an image (PNG, JPG, GIF, WEBP)."}, 400
 
-        title = ''
+        title = (request.form.get('title') or '').strip()
         body_html = ''
 
         if mode == 'manual':
-            title = (request.form.get('title') or '').strip()
-            body_html = request.form.get('body') or ''
+            body_html = sanitize_article_html(request.form.get('body') or '')
             if not title:
-                return {"status": "error", "message": "A title is required."}, 400
+                return {"status": "error", "message": "An article title is required."}, 400
             if not re.sub(r'<[^>]+>', '', body_html).strip():
                 return {"status": "error", "message": "The article content cannot be empty."}, 400
         else:  # files mode
@@ -3484,61 +3559,92 @@ def admin_publish_article():
                 return {"status": "error", "message": "Only .html files are allowed."}, 400
 
             raw_html = html_file.read().decode('utf-8', errors='replace')
-            title = html_file.filename[:-5].strip()  # filename minus .html
+            if not title:
+                title = html_file.filename[:-5].strip()
 
-            # Strip the dangerous stuff, then drop the outer document shell if
-            # the article is a full page (news pages render this as a fragment).
+            # Strip dangerous tags/attributes and outer document shell
             body_html = sanitize_article_html(raw_html)
 
             if not re.sub(r'<[^>]+>', '', body_html).strip():
                 return {"status": "error", "message": "The HTML file has no readable content."}, 400
 
         if not title:
-            return {"status": "error", "message": "A title is required."}, 400
+            return {"status": "error", "message": "An article title is required."}, 400
 
-        # Sanitize title: letters, numbers, spaces, dashes only (used for the folder name)
-        safe_title = re.sub(r'[^a-zA-Z0-9 \-]', '', title).strip()
+        # Sanitize title: letters, numbers, spaces, underscores, dashes only
+        safe_title = re.sub(r'[^a-zA-Z0-9 _\-]', '', title).strip()
         if not safe_title:
             return {"status": "error", "message": "The title must contain letters or numbers."}, 400
 
-        news_dir = 'static/news'
-        article_dir = os.path.join(news_dir, safe_title)
+        news_root = os.path.realpath('static/news')
+        category_dir = os.path.realpath(os.path.join(news_root, raw_category))
+        os.makedirs(category_dir, exist_ok=True)
+        article_dir = os.path.realpath(os.path.join(category_dir, safe_title))
+        if not article_dir.startswith(category_dir + os.sep):
+            return {"status": "error", "message": "Invalid article title."}, 400
 
         if os.path.exists(article_dir):
-            return {"status": "error", "message": f"An article named '{safe_title}' already exists. Choose a different title."}, 400
+            return {"status": "error", "message": f"An article named '{safe_title}' already exists in {raw_category}."}, 400
 
-        # Compute the next sort number (max existing + 1)
+        # Compute next sort number across all categories (max existing + 1)
         next_number = 1
-        if os.path.exists(news_dir):
-            for folder in os.listdir(news_dir):
-                num_file = os.path.join(news_dir, folder, 'number.txt')
-                if os.path.isfile(num_file):
-                    try:
-                        with open(num_file, 'r', encoding='utf-8') as f:
-                            next_number = max(next_number, int(f.read().strip()) + 1)
-                    except (ValueError, OSError):
-                        pass
+        for cat_folder in NEWS_CATEGORIES:
+            cat_scan_dir = os.path.join('static/news', cat_folder)
+            if os.path.isdir(cat_scan_dir):
+                for folder in os.listdir(cat_scan_dir):
+                    num_file = os.path.join(cat_scan_dir, folder, 'number.txt')
+                    if os.path.isfile(num_file):
+                        try:
+                            with open(num_file, 'r', encoding='utf-8') as f:
+                                next_number = max(next_number, int(f.read().strip()) + 1)
+                        except (ValueError, OSError):
+                            pass
+
+        # If marked as featured, clear previous featured flags
+        if is_featured:
+            for cat_folder in NEWS_CATEGORIES:
+                cat_scan_dir = os.path.join('static/news', cat_folder)
+                if os.path.isdir(cat_scan_dir):
+                    for folder in os.listdir(cat_scan_dir):
+                        feat_file = os.path.join(cat_scan_dir, folder, 'featured.txt')
+                        if os.path.isfile(feat_file):
+                            try:
+                                os.remove(feat_file)
+                            except OSError:
+                                pass
 
         os.makedirs(article_dir, exist_ok=True)
 
-        # Write body
-        with open(os.path.join(article_dir, 'bodyInfo.html'), 'w', encoding='utf-8') as f:
+        # Write content.html
+        with open(os.path.join(article_dir, 'content.html'), 'w', encoding='utf-8') as f:
             f.write(body_html)
 
-        # Write cover image (always saved as cover.png so the news page finds it)
-        cover.save(os.path.join(article_dir, 'cover.png'))
+        # Write description.txt (auto-excerpt if omitted)
+        if not description:
+            plain = re.sub(r'<[^>]+>', ' ', body_html)
+            plain = re.sub(r'\s+', ' ', plain).strip()
+            description = (plain[:125] + '...') if len(plain) > 125 else plain
+        with open(os.path.join(article_dir, 'description.txt'), 'w', encoding='utf-8') as f:
+            f.write(description)
 
-        # Write sort number
+        # Write icon.png
+        cover.save(os.path.join(article_dir, 'icon.png'))
+
+        # Write sort number & optional featured flag
         with open(os.path.join(article_dir, 'number.txt'), 'w', encoding='utf-8') as f:
             f.write(str(next_number))
 
-        # Give the admin a notification dot for everyone (including themselves)
+        if is_featured:
+            with open(os.path.join(article_dir, 'featured.txt'), 'w', encoding='utf-8') as f:
+                f.write('1')
+
+        # Give the admin a notification dot
         try:
             add_unseen_admin_action('publish')
         except Exception as e:
             print(f"Publish: error adding unseen action: {e}")
 
-        return {"status": "success", "message": f"Article '{safe_title}' published to the News page."}
+        return {"status": "success", "message": f"Article '{safe_title}' published to {raw_category.title()}."}
 
     except Exception as e:
         print(f"Admin publish error: {e}")
