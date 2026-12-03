@@ -1154,7 +1154,7 @@
         };
 
         let mediaAuditData = { messages_items: [], posts_items: [] };
-        let mediaAuditHideRead = false;
+        let mediaAuditActiveTab = 'messages';
         let mediaAuditFilterText = '';
 
         const loadMediaAudit = () => {
@@ -1164,7 +1164,7 @@
             contentPane.innerHTML = `
                 <div class="tab-view active">
                     <div class="alerts-loading">
-                        <i class="fa-solid fa-spinner fa-spin"></i> Scanning user pictures, media, and links...
+                        <i class="fa-solid fa-spinner fa-spin"></i> Loading media audit queue...
                     </div>
                 </div>
             `;
@@ -1187,83 +1187,87 @@
         };
 
         const renderMediaAudit = () => {
-            const filterLower = mediaAuditFilterText.trim().toLowerCase();
-            const filterFn = (item) => {
-                if (mediaAuditHideRead && item.is_read) return false;
+            const filterLower = mediaAuditFilterText.trim().replace(/^@+/, '').toLowerCase();
+            const filterByUsername = (item) => {
                 if (!filterLower) return true;
-                return (
-                    (item.username || '').toLowerCase().includes(filterLower) ||
-                    (item.url || '').toLowerCase().includes(filterLower) ||
-                    (item.target || '').toLowerCase().includes(filterLower) ||
-                    String(item.msg_id || item.post_id || '').includes(filterLower)
-                );
+                return (item.username || '').toLowerCase().includes(filterLower);
             };
 
-            const msgItems = mediaAuditData.messages_items.filter(filterFn);
-            const postItems = mediaAuditData.posts_items.filter(filterFn);
+            const activeList = mediaAuditActiveTab === 'messages'
+                ? mediaAuditData.messages_items.filter(filterByUsername)
+                : mediaAuditData.posts_items.filter(filterByUsername);
 
-            const renderPreviewMedia = (item) => {
+            const avatarBase = (window.APP_CONFIG && window.APP_CONFIG.avatarBaseUrl)
+                ? window.APP_CONFIG.avatarBaseUrl
+                : '/static/uploads/tradchat/profile-pictures';
+
+            const renderRowThumb = (item) => {
                 const safeUrl = escapeAuditHtml(item.url);
                 if (item.kind === 'video') {
-                    return `<video class="audit-thumb" src="${safeUrl}" controls preload="metadata"></video>`;
+                    return `<video class="audit-row-thumb" src="${safeUrl}" controls preload="metadata"></video>`;
                 }
                 if (item.kind === 'audio') {
-                    return `<audio class="audit-audio" src="${safeUrl}" controls preload="metadata"></audio>`;
+                    return `<div class="audit-row-audio-wrap"><audio class="audit-audio" src="${safeUrl}" controls preload="metadata"></audio></div>`;
                 }
                 if (item.kind === 'link') {
-                    return `<a class="audit-link-anchor" href="${safeUrl}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${safeUrl}</a>`;
+                    return `
+                        <a class="audit-row-link-thumb" href="${safeUrl}" target="_blank" rel="noopener noreferrer" title="${safeUrl}">
+                            <i class="fa-solid fa-link"></i>
+                            <span>Link</span>
+                        </a>
+                    `;
                 }
-                return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer"><img class="audit-thumb" src="${safeUrl}" alt="User upload" loading="lazy" /></a>`;
+                return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer"><img class="audit-row-thumb" src="${safeUrl}" alt="User media" loading="lazy" /></a>`;
             };
 
-            const renderActionBtn = (item) => {
+            const describeAction = (item) => {
+                if (item.kind === 'video') return 'Shared a video';
+                if (item.kind === 'audio') return 'Shared audio';
+                if (item.kind === 'link') {
+                    const safeUrl = escapeAuditHtml(item.url);
+                    return `Shared a link: <a class="audit-inline-link" href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a>`;
+                }
+                return 'Shared an image';
+            };
+
+            const rowsHtml = activeList.length ? activeList.map(item => {
+                const safeUser = escapeAuditHtml(item.username);
                 const safeKey = escapeAuditHtml(item.item_key);
-                if (item.is_read) {
-                    return `<span class="audit-read-badge"><i class="fa-solid fa-check"></i> Read</span>`;
-                }
-                return `<button type="button" class="audit-mark-read-btn" data-item-key="${safeKey}"><i class="fa-regular fa-eye"></i> Mark as Read</button>`;
-            };
+                const avatarSrc = `${avatarBase}/${encodeURIComponent(item.username || '')}.png`;
+                const contextMeta = mediaAuditActiveTab === 'messages'
+                    ? `${escapeAuditHtml(item.convo_label || 'Room')} · ${escapeAuditHtml(item.target || '')} · Msg #${escapeAuditHtml(item.msg_id)}`
+                    : `${escapeAuditHtml(item.source || 'Post')} · Post #${escapeAuditHtml(item.post_id)}${item.comment_id ? ` · Comment #${escapeAuditHtml(item.comment_id)}` : ''}`;
+                const jumpUrl = mediaAuditActiveTab === 'messages' ? item.search_url : item.post_url;
+                const jumpLabel = mediaAuditActiveTab === 'messages' ? 'Open in Search →' : 'View Post →';
 
-            const msgCardsHtml = msgItems.length ? msgItems.map(item => `
-                <div class="audit-item-card ${item.is_read ? 'is-read' : ''}" data-audit-key="${escapeAuditHtml(item.item_key)}">
-                    <div class="audit-item-top">
-                        <span class="audit-user-badge">@${escapeAuditHtml(item.username)}</span>
-                        <span class="audit-meta-pill">${escapeAuditHtml(item.convo_label)}: ${escapeAuditHtml(item.target)}</span>
-                        <span class="audit-id-pill">Msg #${escapeAuditHtml(item.msg_id)}</span>
-                        <span class="audit-time">${escapeAuditHtml(item.timestamp)}</span>
+                return `
+                    <div class="audit-row-card" data-audit-key="${safeKey}">
+                        <div class="audit-row-left">
+                            ${renderRowThumb(item)}
+                        </div>
+                        <div class="audit-row-center">
+                            <div class="audit-row-author-line">
+                                <img class="audit-user-avatar" src="${avatarSrc}" alt="@${safeUser}" onerror="this.onerror=null; this.src='/static/graphics/defaultMale.png';" />
+                                <span class="audit-user-handle">@${safeUser}</span>
+                                <span class="audit-row-context">${contextMeta}</span>
+                            </div>
+                            <div class="audit-row-action">${describeAction(item)}</div>
+                            <a class="audit-open-link" href="${escapeAuditHtml(jumpUrl)}">${jumpLabel}</a>
+                        </div>
+                        <div class="audit-row-right">
+                            <button type="button" class="audit-resolve-btn" data-item-key="${safeKey}">Resolve</button>
+                        </div>
                     </div>
-                    <div class="audit-item-body">
-                        ${renderPreviewMedia(item)}
-                        ${item.preview ? `<div class="audit-snippet">${escapeAuditHtml(item.preview)}</div>` : ''}
-                    </div>
-                    <div class="audit-item-footer">
-                        <a class="audit-context-link" href="${escapeAuditHtml(item.search_url)}"><i class="fa-solid fa-magnifying-glass"></i> Open in Search</a>
-                        ${renderActionBtn(item)}
-                    </div>
-                </div>
-            `).join('') : '<div class="adv-empty-state">No message media or links match the current filter.</div>';
-
-            const postCardsHtml = postItems.length ? postItems.map(item => `
-                <div class="audit-item-card ${item.is_read ? 'is-read' : ''}" data-audit-key="${escapeAuditHtml(item.item_key)}">
-                    <div class="audit-item-top">
-                        <span class="audit-user-badge">@${escapeAuditHtml(item.username)}</span>
-                        <span class="audit-meta-pill">${escapeAuditHtml(item.source)}</span>
-                        <span class="audit-id-pill">Post #${escapeAuditHtml(item.post_id)}${item.comment_id ? ` · Comment #${escapeAuditHtml(item.comment_id)}` : ''}</span>
-                        <span class="audit-time">${escapeAuditHtml(item.timestamp)}</span>
-                    </div>
-                    <div class="audit-item-body">
-                        ${renderPreviewMedia(item)}
-                        ${item.preview ? `<div class="audit-snippet">${escapeAuditHtml(item.preview)}</div>` : ''}
-                    </div>
-                    <div class="audit-item-footer">
-                        <a class="audit-context-link" href="${escapeAuditHtml(item.post_url)}"><i class="fa-regular fa-newspaper"></i> View Post</a>
-                        ${renderActionBtn(item)}
-                    </div>
-                </div>
-            `).join('') : '<div class="adv-empty-state">No post media or comment links match the current filter.</div>';
+                `;
+            }).join('') : '<div class="adv-empty-state">No media or links awaiting review in this queue.</div>';
 
             contentPane.innerHTML = `
                 <div class="tab-view active media-audit-view">
+                    <div class="media-audit-header">
+                        <h2>Media audit</h2>
+                        <p>Review shared media and resolve items when you're done.</p>
+                    </div>
+
                     <div class="ai-precheck-reminder">
                         <i class="fa-solid fa-robot"></i>
                         <div>
@@ -1271,62 +1275,56 @@
                         </div>
                     </div>
 
+                    <div class="media-audit-tabs">
+                        <button type="button" class="media-audit-tab-btn ${mediaAuditActiveTab === 'messages' ? 'active' : ''}" data-audit-tab="messages">
+                            Messages (Rooms &amp; DMs)
+                        </button>
+                        <button type="button" class="media-audit-tab-btn ${mediaAuditActiveTab === 'posts' ? 'active' : ''}" data-audit-tab="posts">
+                            Posts &amp; comments
+                        </button>
+                    </div>
+
                     <div class="media-audit-toolbar">
-                        <input type="text" id="media-audit-filter-input" class="search-input-field" placeholder="Filter by @username, URL, room, or ID..." value="${escapeAuditHtml(mediaAuditFilterText)}" />
-                        <label class="media-audit-toggle">
-                            <input type="checkbox" id="media-audit-hide-read" ${mediaAuditHideRead ? 'checked' : ''} />
-                            <span>Hide Read</span>
-                        </label>
+                        <input type="text" id="media-audit-filter-input" class="search-input-field" placeholder="Filter by @username" value="${escapeAuditHtml(mediaAuditFilterText)}" />
                     </div>
 
-                    <div class="media-audit-split">
-                        <section class="audit-section-box">
-                            <div class="audit-section-header">
-                                <h3><i class="fa-solid fa-comments"></i> Messages (Rooms &amp; DMs)</h3>
-                                <span class="audit-count-pill">${msgItems.length}</span>
-                            </div>
-                            <div class="audit-scroll-box" id="audit-messages-box">${msgCardsHtml}</div>
-                        </section>
+                    <div class="audit-queue-list" id="audit-queue-list">${rowsHtml}</div>
 
-                        <section class="audit-section-box">
-                            <div class="audit-section-header">
-                                <h3><i class="fa-regular fa-newspaper"></i> Posts &amp; Comments</h3>
-                                <span class="audit-count-pill">${postItems.length}</span>
-                            </div>
-                            <div class="audit-scroll-box" id="audit-posts-box">${postCardsHtml}</div>
-                        </section>
-                    </div>
+                    <p class="media-audit-footer-note">Resolving an item removes it from this review queue.</p>
                 </div>
             `;
+
+            contentPane.querySelectorAll('.media-audit-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    mediaAuditActiveTab = btn.getAttribute('data-audit-tab') || 'messages';
+                    renderMediaAudit();
+                });
+            });
 
             const filterInput = document.getElementById('media-audit-filter-input');
             if (filterInput) {
                 filterInput.addEventListener('input', (e) => {
+                    const cursorPos = e.target.selectionStart;
                     mediaAuditFilterText = e.target.value;
                     renderMediaAudit();
+                    const nextInput = document.getElementById('media-audit-filter-input');
+                    if (nextInput) {
+                        nextInput.focus();
+                        if (cursorPos !== null) nextInput.setSelectionRange(cursorPos, cursorPos);
+                    }
                 });
             }
 
-            const hideReadCb = document.getElementById('media-audit-hide-read');
-            if (hideReadCb) {
-                hideReadCb.addEventListener('change', (e) => {
-                    mediaAuditHideRead = e.target.checked;
-                    renderMediaAudit();
-                });
-            }
-
-            contentPane.querySelectorAll('.audit-mark-read-btn').forEach(btn => {
+            contentPane.querySelectorAll('.audit-resolve-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const key = btn.getAttribute('data-item-key');
                     if (!key) return;
                     btn.disabled = true;
-                    AdminNetwork.markMediaAuditSeen(key)
+                    AdminNetwork.resolveMediaAuditItem(key)
                         .then(res => {
                             if (res.status === 'success') {
-                                ['messages_items', 'posts_items'].forEach(listName => {
-                                    const found = mediaAuditData[listName].find(i => i.item_key === key);
-                                    if (found) found.is_read = true;
-                                });
+                                mediaAuditData.messages_items = mediaAuditData.messages_items.filter(i => i.item_key !== key);
+                                mediaAuditData.posts_items = mediaAuditData.posts_items.filter(i => i.item_key !== key);
                                 renderMediaAudit();
                             } else {
                                 btn.disabled = false;
@@ -1681,15 +1679,31 @@
                     ? `background: ${colorLight}; border-color: ${colorDark};` 
                     : `background: #ffffff; border-color: #000000;`;
 
+                const uploadParts = (msg.upload || '').split('|').map(s => s.trim()).filter(Boolean);
+                const mediaHtml = uploadParts.map(u => {
+                    const safeUrl = escapeAuditHtml(u);
+                    const lower = u.toLowerCase().split('?')[0];
+                    if (/\.(mp4|webm|mov|avi|mkv)$/.test(lower)) {
+                        return `<video class="adv-message-media" src="${safeUrl}" controls preload="metadata"></video>`;
+                    }
+                    if (/\.(mp3|wav|ogg|m4a|aac|flac)$/.test(lower)) {
+                        return `<audio class="adv-message-audio" src="${safeUrl}" controls preload="metadata"></audio>`;
+                    }
+                    return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer"><img class="adv-message-media" src="${safeUrl}" alt="Attached media" loading="lazy" /></a>`;
+                }).join('');
+
+                const msgTextHtml = msg.message ? `<div class="message__text">${escapeAuditHtml(msg.message)}</div>` : '';
+
                 messageEl.innerHTML = `
                     <img class="message__avatar" src="${msg.avatar}" onerror="this.onerror=null; this.src='/static/graphics/defaultMale.png';">
                     <div class="message__content">
                         <div style="display: flex; align-items: center; gap: 8px; flex-direction: ${isFromTarget ? 'row-reverse' : 'row'};">
-                            <span class="message__name">${msg.username}</span>
-                            <span style="font-size: 0.72rem; opacity: 0.6; color: #000000;">${msg.timestamp}</span>
+                            <span class="message__name">${escapeAuditHtml(msg.username)}</span>
+                            <span style="font-size: 0.72rem; opacity: 0.6; color: #000000;">${escapeAuditHtml(msg.timestamp)}</span>
                         </div>
                         <div class="message__bubble" style="${bubbleStyle}">
-                            <div class="message__text">${msg.message}</div>
+                            ${msgTextHtml}
+                            ${mediaHtml}
                         </div>
                     </div>
                 `;

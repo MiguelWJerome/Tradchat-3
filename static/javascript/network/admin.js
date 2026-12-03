@@ -37,8 +37,8 @@
         return fetch('/admin/media-audit/').then(res => res.json());
     }
 
-    function markMediaAuditSeen(itemKey) {
-        return fetch('/admin/media-audit/seen/', {
+    function resolveMediaAuditItem(itemKey) {
+        return fetch('/admin/media-audit/resolve/', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ item_key: itemKey })
@@ -208,7 +208,7 @@
         markReportAsRead,
         resolveReport,
         fetchMediaAudit,
-        markMediaAuditSeen,
+        resolveMediaAuditItem,
         emitGetTargetAdminData,
         emitDispatchCommand,
         emitGetAdminRequests,
