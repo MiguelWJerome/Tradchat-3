@@ -19,7 +19,7 @@ import io
 import json
 import colorsys
 # pyrefly: ignore [missing-import]
-from PIL import Image, ImageOps 
+from PIL import Image, ImageOps
 import re
 import requests
 import config
@@ -63,7 +63,7 @@ def db_sql(sql, db_string, params=[], chat_room=False, provide_id=False):
         elif db_string == "feed":
             lock = feed_lock
             db_path = 'feed.db'
-    
+
     # Alert hook with recursion guard
     if not hasattr(db_sql, '_in_alert_check'):
         db_sql._in_alert_check = False
@@ -84,7 +84,7 @@ def db_sql(sql, db_string, params=[], chat_room=False, provide_id=False):
                 conn.execute("PRAGMA foreign_keys = ON;")
                 cursor = conn.cursor()
                 cursor.execute(sql, params)
-                
+
                 result = None
                 if remove_go_spaces(sql.lower()).strip().startswith("select"):
                     result = cursor.fetchall()
@@ -98,16 +98,16 @@ def db_sql(sql, db_string, params=[], chat_room=False, provide_id=False):
             print(f"DB ERROR: {e}")
             print(f"SQL: {sql[:100]}...")
             print(f"Params: {params}")
-            
+
             return []
 
 def check_room_access(room_name, username):
     user_id = find_account_id_or_password_or_gender(username, 'id')
     queryResults = db_sql("""SELECT room_type, owners, managers, curators, members, deleted FROM rooms WHERE room_name = ?;""", 'rooms', params=[room_name], chat_room=False)
-    
+
     if not queryResults or queryResults[0][5]: # Room not found or deleted
         return False
-        
+
     if queryResults[0][0] == 'private':
         owners = split(queryResults[0][1])
         managers = split(queryResults[0][2])
@@ -115,7 +115,7 @@ def check_room_access(room_name, username):
         members = split(queryResults[0][4])
 
         all_members = owners+managers+curators+members
-        
+
         if str(user_id) in all_members:
             return True
         else:
@@ -325,20 +325,20 @@ def fetch_dm_messages(dm_string, username, limit, offset, underhead):
         primary_id = int(convo_hash.split('-')[0])
         secondary_id = int(convo_hash.split('-')[1])
         target_id = f"{min(primary_id, secondary_id)}-{max(primary_id, secondary_id)}"
-        
+
         last_read_entry = db_sql("""SELECT last_viewed FROM last_read WHERE user_id = ? AND target_id = ? AND is_dm = 1;""", 'last_read', params=[user_id, target_id], chat_room=False)
         lv = last_read_entry[0][0] if last_read_entry else '1970-01-01 00:00:00'
-        
+
         fum = db_sql(f"SELECT id FROM {genderDict[primaryGender]} WHERE (convo_hash = ? OR convo_hash = ?) AND timestamp > ? ORDER BY id ASC LIMIT 1;", genderDict[primaryGender], params=[convo_hash, anti_convo_hash, lv], chat_room=False)
         if fum:
             lastTimeStamp = lv
             fum_id = fum[0][0]
             half = limit // 2
-            
+
             before_msgs = db_sql(f"SELECT id, sender_id, message, timestamp, reply_id, upload, reactions, deleted FROM {genderDict[primaryGender]} WHERE (convo_hash = ? OR convo_hash = ?) AND id < ? ORDER BY id DESC LIMIT ?", genderDict[primaryGender], params=[convo_hash, anti_convo_hash, fum_id, half], chat_room=False)
             before_msgs.reverse()
             after_msgs = db_sql(f"SELECT id, sender_id, message, timestamp, reply_id, upload, reactions, deleted FROM {genderDict[primaryGender]} WHERE (convo_hash = ? OR convo_hash = ?) AND id >= ? ORDER BY id ASC LIMIT ?", genderDict[primaryGender], params=[convo_hash, anti_convo_hash, fum_id, limit - half], chat_room=False)
-            
+
             raw_messages = before_msgs + after_msgs
         else:
             raw_messages = db_sql(f"""SELECT id, sender_id, message, timestamp, reply_id, upload, reactions, deleted FROM {genderDict[primaryGender]} WHERE (convo_hash = ? OR convo_hash = ?) ORDER BY id DESC LIMIT ?""", genderDict[primaryGender], params=[convo_hash, anti_convo_hash, limit], chat_room=False)
@@ -349,7 +349,7 @@ def fetch_dm_messages(dm_string, username, limit, offset, underhead):
             raw_messages = db_sql(f"""SELECT id, sender_id, message, timestamp, reply_id, upload, reactions, deleted FROM {genderDict[primaryGender]} WHERE (convo_hash = ? OR convo_hash = ?) AND id < ? ORDER BY id DESC LIMIT ?""", genderDict[primaryGender], params=[convo_hash, anti_convo_hash, offset, limit], chat_room=False)
 
     actual_user_dm_username = dm_string.split('.$@-@&.')[1] if dm_string.split('.$@-@&.')[0] == username else dm_string.split('.$@-@&.')[0]
-    
+
     messages = []
     for message in raw_messages:
         # Soft-delete masking: If deleted, hide content and upload
@@ -381,7 +381,7 @@ def fetch_dm_messages(dm_string, username, limit, offset, underhead):
     if not (offset == -1 and lastTimeStamp is not False):
         if offset == -1 or underhead:
             messages.reverse()
-    
+
     at_bottom = True
     if messages:
         max_id_row = db_sql(f"SELECT MAX(id) FROM {genderDict[primaryGender]} WHERE convo_hash = ? OR convo_hash = ?;", genderDict[primaryGender], params=[convo_hash, anti_convo_hash], chat_room=False)
@@ -401,7 +401,7 @@ def fetch_dm_messages(dm_string, username, limit, offset, underhead):
             at_top = False
     else:
         at_top = True
-            
+
     return messages, actual_user_dm_username, lastTimeStamp, at_bottom, at_top
 
 
@@ -430,19 +430,19 @@ def process_room_leave(sid):
         user_id = state['user_id']
         room = state['room']
         is_dm = state['is_dm']
-        
+
         # If the user recently manually marked a message as unread, don't overwrite it on disconnect/leave
         if state.get('ignore_next_leave'):
             del sid_to_room_state[sid]
             return
 
         now_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-        
+
         target_id = room
         if is_dm:
             user1 = find_account_id_or_password_or_gender(room.split('.$@-@&.')[0], 'id')
             user2 = find_account_id_or_password_or_gender(room.split('.$@-@&.')[1], 'id')
-            
+
             if user1 is None or user2 is None:
                 # If we can't find one of the users (e.g. name changed), just clean up and exit
                 if sid in sid_to_room_state: del sid_to_room_state[sid]
@@ -450,7 +450,7 @@ def process_room_leave(sid):
 
             ids = sorted([int(user1), int(user2)])
             target_id = f"{ids[0]}-{ids[1]}"
-            
+
         if room != 'admin':
             db_sql("INSERT OR REPLACE INTO last_read (user_id, target_id, is_dm, last_viewed) VALUES (?, ?, ?, ?);", 'last_read', params=[user_id, target_id, is_dm, now_str], chat_room=False)
         del sid_to_room_state[sid]
@@ -469,7 +469,7 @@ def find_account_id_or_password_or_gender(user, id_or_password_or_gender='id', R
             if RU:
                 return [user, accounts_dict[user]['id']]
             return accounts_dict[user]['id']
-            
+
         elif id_or_password_or_gender == 'password':
             if RU:
                 return [user, accounts_dict[user]['password']]
@@ -479,7 +479,7 @@ def find_account_id_or_password_or_gender(user, id_or_password_or_gender='id', R
             if RU:
                 return [user, accounts_dict[user]['gender']]
             return accounts_dict[user]['gender']
-        
+
         elif id_or_password_or_gender == 'admin':
             if RU:
                 return [user, accounts_dict[user]['admin']]
@@ -651,7 +651,7 @@ def broadcast_admin_requests():
                 'approvals': row[4],
                 'denials': row[5]
             })
-            
+
         for client_sid, state in list(sid_to_room_state.items()):
             user_id = state.get('user_id')
             if user_id:
@@ -668,7 +668,7 @@ def broadcast_unseen_actions_to_user(username):
         sub_tabs = res[0][0] if res else ''
         tabs_list = sub_tabs.split('$$') if sub_tabs else []
         tabs_list = [t for t in tabs_list if t]
-        
+
         user_id = find_account_id_or_password_or_gender(username, 'id')
         if user_id:
             for client_sid, state in list(sid_to_room_state.items()):
@@ -685,7 +685,7 @@ def add_unseen_admin_action(tab, except_admin=None):
             adm = row[0]
             if except_admin and adm.lower() == except_admin.lower():
                 continue
-            
+
             res = db_sql("SELECT sub_tabs FROM unseen_admin_actions WHERE LOWER(username) = LOWER(?);", 'accounts', params=[adm], chat_room=False)
             if res:
                 sub_tabs = res[0][0]
@@ -697,7 +697,7 @@ def add_unseen_admin_action(tab, except_admin=None):
                 db_sql("INSERT OR REPLACE INTO unseen_admin_actions (username, sub_tabs) VALUES (?, ?);", 'accounts', params=[adm, new_sub_tabs], chat_room=False)
             else:
                 db_sql("INSERT OR REPLACE INTO unseen_admin_actions (username, sub_tabs) VALUES (?, ?);", 'accounts', params=[adm, tab], chat_room=False)
-            
+
             broadcast_unseen_actions_to_user(adm)
     except Exception as e:
         print(f"Error in add_unseen_admin_action: {e}")
@@ -714,7 +714,7 @@ def clear_unseen_admin_action(username, tab):
                 tabs_list.remove(tab)
             new_sub_tabs = '$$'.join(tabs_list)
             db_sql("INSERT OR REPLACE INTO unseen_admin_actions (username, sub_tabs) VALUES (?, ?);", 'accounts', params=[username, new_sub_tabs], chat_room=False)
-            
+
             broadcast_unseen_actions_to_user(username)
     except Exception as e:
         print(f"Error in clear_unseen_admin_action: {e}")
@@ -879,12 +879,12 @@ def generate_palette_from_hex(hex_str):
             hex_clean = '7e0808'
         r, g, b = [int(hex_clean[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
         h, l, s = colorsys.rgb_to_hls(r, g, b)
-        
+
         # Light pastel tint for badges/surfaces
         r_l, g_l, b_l = colorsys.hls_to_rgb(h, 0.90, min(s, 0.35))
         # Deep dark tone for readable text & borders
         r_d, g_d, b_d = colorsys.hls_to_rgb(h, 0.15, min(s, 0.50))
-        
+
         return {
             'color_light': '#{:02x}{:02x}{:02x}'.format(int(r_l * 255), int(r_l * 255), int(r_l * 255)),
             'color_medium': '#' + hex_clean,
@@ -1019,7 +1019,7 @@ try:
         for col, definition in new_cols.items():
             if col not in columns:
                 cursor.execute(f"ALTER TABLE accounts ADD COLUMN {col} {definition};")
-        
+
         # Default unset or 0.0 coordinates to the Vatican
         cursor.execute("UPDATE accounts SET latitude = 41.9029, longitude = 12.4534 WHERE (latitude = 0.0 AND longitude = 0.0) OR latitude IS NULL OR longitude IS NULL;")
         conn.commit()
@@ -1246,24 +1246,24 @@ def convert_to_gmt(timestamp):
         # Parts will be: ["Sat Mar 07 2026 15:15:11", "-0500"]
         parts = timestamp.split(' GMT')
         dt_str = parts[0].strip()
-        
+
         # Extract just the numeric offset (e.g., "-0500") before the "(Time Name)"
         offset_str = parts[1].split(' (')[0]
-        
+
         # 2. Parse the main datetime
         dt = datetime.datetime.strptime(dt_str, "%a %b %d %Y %H:%M:%S")
-        
+
         # 3. Calculate the offset hours and minutes
         # The first character is + or -
         sign = -1 if offset_str[0] == '-' else 1
         hours = int(offset_str[1:3])
         minutes = int(offset_str[3:5])
-        
+
         # 4. Apply the inverse of the offset to get back to GMT
         # If user is GMT-0500, we ADD 5 hours to get to 0.
         # If user is GMT+0200, we SUBTRACT 2 hours to get to 0.
         gmt_dt = dt + datetime.timedelta(hours=sign * -hours, minutes=sign * -minutes)
-        
+
         # 5. Return in Military Format (24h)
         return gmt_dt.strftime("%Y-%m-%d %H:%M:%S")
     except Exception as e:
@@ -1302,7 +1302,7 @@ def format_last_seen(last_seen_str):
         display_hour = hour % 12
         if display_hour == 0:
             display_hour = 12
-        
+
         date_part = dt.strftime('%b %d, %Y')
         import time
         is_dst = time.localtime().tm_isdst > 0
@@ -1310,7 +1310,7 @@ def format_last_seen(last_seen_str):
         tz_str = "".join([c for c in full_name if c.isupper()])
         if len(tz_str) < 2:
             tz_str = "EDT" if is_dst else "EST"
-        
+
         return f"{date_part}, {display_hour}:{minute:02d}{ampm} {tz_str}"
     except Exception as e:
         return last_seen_str
@@ -1320,22 +1320,22 @@ def update_presence(username, req):
     ip = req.environ.get('HTTP_X_FORWARDED_FOR', req.remote_addr)
     if ip and ',' in str(ip):
         ip = ip.split(',')[0].strip()
-        
+
     def update_loc_and_presence(u, ip_addr):
         try:
             now = datetime.datetime.now()
             today_str = now.strftime('%Y-%m-%d')
             now_str = now.strftime('%Y-%m-%d %H:%M:%S')
-            
+
             # Fetch last_login_date to see if it is the first login/page load of the day
             row = db_sql("SELECT last_login_date FROM accounts WHERE username = ?;", 'accounts', params=[u], chat_room=False)
             last_login_date = row[0][0] if row else ''
-            
+
             if last_login_date != today_str:
                 # First visit of the day - update location
                 loc = get_location_data(ip_addr)
                 if loc['city'] or loc['state']:
-                    db_sql("UPDATE accounts SET latitude = ?, longitude = ?, city = ?, state = ?, country = ?, last_seen = ?, last_login_date = ? WHERE username = ?;", 
+                    db_sql("UPDATE accounts SET latitude = ?, longitude = ?, city = ?, state = ?, country = ?, last_seen = ?, last_login_date = ? WHERE username = ?;",
                            'accounts', params=[loc['latitude'], loc['longitude'], loc['city'], loc['state'], loc['country'], now_str, today_str, u], chat_room=False)
                     # Clear memory cache
                     if u in accounts_dict:
@@ -1344,14 +1344,14 @@ def update_presence(username, req):
                         if k.lower() == u.lower():
                             del accounts_dict[k]
                 else:
-                    db_sql("UPDATE accounts SET last_seen = ?, last_login_date = ? WHERE username = ?;", 
+                    db_sql("UPDATE accounts SET last_seen = ?, last_login_date = ? WHERE username = ?;",
                            'accounts', params=[now_str, today_str, u], chat_room=False)
             else:
                 # Already updated location today, just update last_seen timestamp
                 db_sql("UPDATE accounts SET last_seen = ? WHERE username = ?;", 'accounts', params=[now_str, u], chat_room=False)
         except Exception as e:
             print(f"Error in update_loc_and_presence for {u}: {e}")
-            
+
     Thread(target=update_loc_and_presence, args=(username, ip)).start()
 
 def post_server_message(room, text):
@@ -1380,7 +1380,7 @@ if os.path.exists("rooms"):
             for i in range(3): room_nameList.pop()
             room_name = ''.join(room_nameList)
             file_path = os.path.join("rooms", file)
-            file_lock = Lock() 
+            file_lock = Lock()
 
             room_dict[room_name] = {
                 'file_path': file_path,
@@ -1393,14 +1393,14 @@ def is_in_curfew(username):
         locks = db_sql("SELECT pl_curfew, pl_curfew_offline, pl_curfew_online FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
         if not locks or not locks[0]:
             return False
-        
+
         pl_curfew = bool(locks[0][0])
         if not pl_curfew:
             return False
-            
+
         offline_str = locks[0][1]
         online_str = locks[0][2]
-        
+
         def time_to_minutes(time_str):
             if not time_str:
                 return 0
@@ -1410,19 +1410,19 @@ def is_in_curfew(username):
             hours = int(match.group(1))
             minutes = int(match.group(2))
             ampm = match.group(3).upper()
-            
+
             if ampm == 'PM' and hours != 12:
                 hours += 12
             elif ampm == 'AM' and hours == 12:
                 hours = 0
             return hours * 60 + minutes
-            
+
         offline_mins = time_to_minutes(offline_str)
         online_mins = time_to_minutes(online_str)
-        
+
         now = datetime.datetime.now()
         current_mins = now.hour * 60 + now.minute
-        
+
         if offline_mins > online_mins:
             return current_mins >= offline_mins or current_mins < online_mins
         elif offline_mins < online_mins:
@@ -1480,11 +1480,11 @@ def is_dm_restricted(user_a, user_b):
     Returns True if either user has the other in their custom restricted list."""
     if not user_a or not user_b:
         return False
-    
+
     # Custom restricted list check
     if user_b.lower() in get_restricted_users(user_a) or user_a.lower() in get_restricted_users(user_b):
         return True
-        
+
     return False
 
 @app.before_request
@@ -1494,7 +1494,7 @@ def check_curfew_redirect():
         req_path = request.path
         if req_path.startswith('/static/') or req_path.startswith('/socket.io/') or req_path in ['/go_to_bed/', '/logout/']:
             return
-            
+
         if is_in_curfew(username):
             return redirect('/go_to_bed/')
 
@@ -1536,7 +1536,7 @@ def index():
         username = request.form['username']
         password = request.form['password']
 
-        if check_credentials(username, password):   
+        if check_credentials(username, password):
             session['username'] = username
             session['user_id'] = find_account_id_or_password_or_gender(username, 'id')
             session['password'] = find_account_id_or_password_or_gender(username, 'password', RGS=True)
@@ -1628,7 +1628,7 @@ def home():
                     room = db_sql("SELECT room FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)[0][0]
             else:
                 room = db_sql("SELECT room FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)[0][0]
-            
+
             if '.$@-@&.' in room:
                 room_type = 'dm'
                 actual_user_dm_username = room.split('.$@-@&.')[1] if room.split('.$@-@&.')[0] == username else room.split('.$@-@&.')[0]
@@ -1675,7 +1675,7 @@ def settings():
             theme = theme_info[0][0] if theme_info else 'classic'
             is_solid_color = bool(theme_info[0][1]) if (theme_info and len(theme_info[0]) > 1 and theme_info[0][1]) else (theme.startswith('#') if theme else False)
             colors = get_theme_colors(theme, is_solid_color)
-            
+
             account_info = db_sql("SELECT first_name, last_name, show_location, city, state, email, dob, country FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
             first_name = account_info[0][0] if account_info else ''
             last_name = account_info[0][1] if account_info else ''
@@ -1747,11 +1747,11 @@ def profile(target_username=None):
         if check_credentials(username, password):
             # Record presence
             update_presence(username, request)
-            
+
             # Default target to logged in user if not specified
             if not target_username:
                 target_username = username
-                
+
             # Check target username exists
             target_info = db_sql("SELECT first_name, last_name, dob, gender, country, last_seen, theme, id, latitude, longitude FROM accounts WHERE LOWER(username) = LOWER(?);", 'accounts', params=[target_username.lower()], chat_room=False)
             if not target_info:
@@ -1768,17 +1768,17 @@ def profile(target_username=None):
             target_id = target_info[0][7]
             latitude = target_info[0][8]
             longitude = target_info[0][9]
-            
+
             if (latitude is None or longitude is None) or (latitude == 0.0 and longitude == 0.0):
                 latitude = 41.9029
                 longitude = 12.4534
-            
+
             # Re-fetch target_username to match exact capitalization from database
             target_username_db = db_sql("SELECT username FROM accounts WHERE id = ?;", 'accounts', params=[target_id], chat_room=False)[0][0]
 
             # Calculate Age
             age = get_user_age_from_dob(dob_str)
-            
+
             # Format Birthday: dob_str is 'YYYY-MM-DD', convert to 'MM/DD/YYYY'
             birthday = 'Unknown'
             if dob_str:
@@ -1809,7 +1809,7 @@ def profile(target_username=None):
             if target_username_db.lower() != username.lower():
                 target_friends_str = db_sql("SELECT friends FROM accounts WHERE id = ?;", 'accounts', params=[target_id], chat_room=False)[0][0]
                 target_friends = split(target_friends_str)
-                
+
                 # Intersection of friend IDs
                 mutual_ids = list(set(curr_friends) & set(target_friends))
                 for m_id in mutual_ids:
@@ -2159,7 +2159,7 @@ def toggle_post_reaction_db(user_id, post_id, reaction_type):
     post = db_sql("SELECT id FROM posts WHERE id = ? AND deleted = 0;", 'feed', params=[post_id])
     if not post:
         return None, "Post not found or deleted"
-    
+
     existing = db_sql("SELECT reaction_type FROM post_reactions WHERE post_id = ? AND user_id = ?;", 'feed', params=[post_id, user_id])
     if existing:
         curr = existing[0][0]
@@ -2189,7 +2189,7 @@ def add_feed_comment_db(user_id, post_id, content, parent_comment_id=None):
     post = db_sql("SELECT id FROM posts WHERE id = ? AND deleted = 0;", 'feed', params=[post_id])
     if not post:
         return None, "Post not found or deleted"
-    
+
     if parent_comment_id:
         parent = db_sql("SELECT id, post_id FROM comments WHERE id = ? AND deleted = 0;", 'feed', params=[parent_comment_id])
         if not parent or parent[0][1] != post_id:
@@ -2221,7 +2221,7 @@ def toggle_comment_reaction_db(user_id, comment_id, reaction_type):
     comment = db_sql("SELECT id FROM comments WHERE id = ? AND deleted = 0;", 'feed', params=[comment_id])
     if not comment:
         return None, "Comment not found or deleted"
-    
+
     existing = db_sql("SELECT reaction_type FROM comment_reactions WHERE comment_id = ? AND user_id = ?;", 'feed', params=[comment_id, user_id])
     if existing:
         curr = existing[0][0]
@@ -2598,7 +2598,7 @@ def news(articlename=None):
                         num_file = os.path.join(folder_path, 'number.txt')
                         body_file = os.path.join(folder_path, 'bodyInfo.html')
                         cover_file = f'/static/news/{folder}/cover.png'
-                        
+
                         sort_num = 999
                         if os.path.exists(num_file):
                             try:
@@ -2675,16 +2675,16 @@ def upload_file():
         if 'file' not in request.files:
             flash('No file selected')
             return redirect(request.url)
-        
+
         file = request.files['file']
         if file.filename == '':
             flash('No file selected')
             return redirect(request.url)
-        
+
         if file and allowed_file(file.filename):
             filename = secure_filename(file.filename)
             file_ext = filename.rsplit('.', 1)[1].lower()
-            
+
             # Determine upload directory based on file type
             if file_ext == 'css':
                 upload_dir = 'static/css'
@@ -2697,10 +2697,10 @@ def upload_file():
             else:
                 flash('File type not allowed')
                 return redirect(request.url)
-            
+
             # Ensure directory exists
             os.makedirs(upload_dir, exist_ok=True)
-            
+
             # Save file
             file_path = os.path.join(upload_dir, filename)
             file.save(file_path)
@@ -2708,9 +2708,9 @@ def upload_file():
             return redirect(request.url)
         else:
             flash('File type not allowed')
-    
+
     return render_template('upload.html')
-    
+
 
 
 @app.route('/admin/')
@@ -2721,12 +2721,12 @@ def admin():
         if check_credentials(username, password):
             if not is_admin(username):
                 return "Unauthorized: Admin Only", 403
-                
+
             theme_info = db_sql("SELECT theme, is_solid_color FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
             theme = theme_info[0][0] if theme_info else 'classic'
             is_solid_color = bool(theme_info[0][1]) if (theme_info and len(theme_info[0]) > 1 and theme_info[0][1]) else (theme.startswith('#') if theme else False)
             colors = get_theme_colors(theme, is_solid_color)
-            
+
             # Check if there are any unseen & unresolved alerts
             unseen = db_sql("SELECT COUNT(*) FROM alerts WHERE seen = 0 AND resolved = 0;", 'reports_alerts')
             has_unseen_alerts = (unseen[0][0] > 0) if unseen else False
@@ -2736,7 +2736,7 @@ def admin():
             sub_tabs = res[0][0] if res else ''
             unseen_sub_tabs_list = sub_tabs.split('$$') if sub_tabs else []
             unseen_sub_tabs_list = [t for t in unseen_sub_tabs_list if t]
-            
+
             return render_template(
                 'admin.html',
                 theme=theme,
@@ -2760,10 +2760,10 @@ def get_admin_alerts():
         password = session.get('password')
         if not username or not check_credentials(username, password):
             return {"status": "error", "message": "Unauthorized"}, 401
-            
+
         if not is_admin(username):
             return {"status": "error", "message": "Unauthorized"}, 403
-            
+
         # Get all unresolved alerts ordered by seen ASC, id DESC
         rows = db_sql("SELECT id, text, resolved, seen FROM alerts WHERE resolved = 0 ORDER BY seen ASC, id DESC;", 'reports_alerts')
         alerts_list = []
@@ -2774,11 +2774,11 @@ def get_admin_alerts():
                 "resolved": r[2],
                 "seen": r[3]
             })
-            
+
         # Also get current unseen count for header/sidebar updates
         unseen = db_sql("SELECT COUNT(*) FROM alerts WHERE seen = 0 AND resolved = 0;", 'reports_alerts')
         unseen_count = unseen[0][0] if unseen else 0
-        
+
         return {"status": "success", "alerts": alerts_list, "unseen_count": unseen_count}
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
@@ -2790,18 +2790,18 @@ def mark_alert_seen(alert_id):
         password = session.get('password')
         if not username or not check_credentials(username, password):
             return {"status": "error", "message": "Unauthorized"}, 401
-            
+
         if not is_admin(username):
             return {"status": "error", "message": "Unauthorized"}, 403
-            
+
         # Toggle seen status
         current = db_sql("SELECT seen FROM alerts WHERE id = ?;", 'reports_alerts', params=[alert_id])
         new_seen = 0 if (current and current[0][0] == 1) else 1
         db_sql("UPDATE alerts SET seen = ? WHERE id = ?;", 'reports_alerts', params=[new_seen, alert_id])
-        
+
         unseen = db_sql("SELECT COUNT(*) FROM alerts WHERE seen = 0 AND resolved = 0;", 'reports_alerts')
         unseen_count = unseen[0][0] if unseen else 0
-        
+
         return {"status": "success", "unseen_count": unseen_count}
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
@@ -2813,15 +2813,15 @@ def mark_alert_resolved(alert_id):
         password = session.get('password')
         if not username or not check_credentials(username, password):
             return {"status": "error", "message": "Unauthorized"}, 401
-            
+
         if not is_admin(username):
             return {"status": "error", "message": "Unauthorized"}, 403
-            
+
         db_sql("UPDATE alerts SET resolved = 1 WHERE id = ?;", 'reports_alerts', params=[alert_id])
-        
+
         unseen = db_sql("SELECT COUNT(*) FROM alerts WHERE seen = 0 AND resolved = 0;", 'reports_alerts')
         unseen_count = unseen[0][0] if unseen else 0
-        
+
         return {"status": "success", "unseen_count": unseen_count}
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
@@ -2834,15 +2834,15 @@ def report_room():
         password = session.get('password')
         if not username or not check_credentials(username, password):
             return {"status": "error", "message": "Unauthorized"}, 401
-        
+
         data = request.get_json()
         room_name = data.get('room_name')
         if not room_name:
             return {"status": "error", "message": "Room name is required"}, 400
-            
+
         alert_text = f"this person {username} has reported the room <a href='/home/?room={room_name}'>#{room_name}</a>"
         db_sql("INSERT INTO alerts (text, resolved, seen) VALUES (?, 0, 0);", 'reports_alerts', params=[alert_text])
-        
+
         return {"status": "success", "message": "Room reported successfully"}
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
@@ -2855,20 +2855,20 @@ def report_message():
         password = session.get('password')
         if not username or not check_credentials(username, password):
             return {"status": "error", "message": "Unauthorized"}, 401
-        
+
         data = request.get_json()
         room_name = data.get('room_name')
         msg_index = data.get('message_index')
         sender = data.get('sender')
         text = data.get('text')
-        
+
         if not room_name or msg_index is None:
             return {"status": "error", "message": "Room name and message index are required"}, 400
-            
+
         preview = (text[:30] + '...') if text and len(text) > 30 else (text or '[Attachment/Media]')
         alert_text = f"User {username} reported a message by {sender} in <a href='/home/?room={room_name}&msg={msg_index}'>#{room_name}</a>: \"{preview}\""
         db_sql("INSERT INTO alerts (text, resolved, seen) VALUES (?, 0, 0);", 'reports_alerts', params=[alert_text])
-        
+
         return {"status": "success", "message": "Message reported successfully"}
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
@@ -2881,30 +2881,30 @@ def report_page():
         password = session.get('password')
         if not username or not check_credentials(username, password):
             return redirect('/')
-            
+
         theme_info = db_sql("SELECT theme, is_solid_color FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
         theme = theme_info[0][0] if theme_info else 'classic'
         is_solid_color = bool(theme_info[0][1]) if (theme_info and len(theme_info[0]) > 1 and theme_info[0][1]) else (theme.startswith('#') if theme else False)
         colors = get_theme_colors(theme, is_solid_color)
-        
+
         has_unseen_actions = False
         if is_admin(username):
             res = db_sql("SELECT sub_tabs FROM unseen_admin_actions WHERE LOWER(username) = LOWER(?);", 'accounts', params=[username], chat_room=False)
             sub_tabs = res[0][0] if res else ''
             unseen_sub_tabs_list = sub_tabs.split('$$') if sub_tabs else []
             has_unseen_actions = len([t for t in unseen_sub_tabs_list if t]) > 0
-        
+
         if request.method == 'POST':
             data = request.get_json() or request.form
             report_text = data.get('text')
             if not report_text or not report_text.strip():
                 return {"status": "error", "message": "Report description cannot be empty"}, 400
-            
+
             db_sql("INSERT INTO reports (reporter, text, resolved, seen) VALUES (?, ?, 0, 0);", 'reports_alerts', params=[username, report_text])
             add_unseen_admin_action('reports')
-            
+
             return {"status": "success", "message": "Report submitted successfully"}
-            
+
         return render_template(
             'report.html',
             theme=theme,
@@ -2965,10 +2965,10 @@ def get_admin_reports():
         password = session.get('password')
         if not username or not check_credentials(username, password):
             return {"status": "error", "message": "Unauthorized"}, 401
-            
+
         if not is_admin(username):
             return {"status": "error", "message": "Unauthorized"}, 403
-            
+
         rows = db_sql("SELECT id, reporter, text, resolved, seen FROM reports WHERE resolved = 0 ORDER BY seen ASC, id DESC;", 'reports_alerts')
         reports_list = []
         for r in rows:
@@ -2979,10 +2979,10 @@ def get_admin_reports():
                 "resolved": r[3],
                 "seen": r[4]
             })
-            
+
         unseen = db_sql("SELECT COUNT(*) FROM reports WHERE seen = 0 AND resolved = 0;", 'reports_alerts')
         unseen_count = unseen[0][0] if unseen else 0
-        
+
         return {"status": "success", "reports": reports_list, "unseen_count": unseen_count}
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
@@ -2995,17 +2995,17 @@ def mark_report_seen(report_id):
         password = session.get('password')
         if not username or not check_credentials(username, password):
             return {"status": "error", "message": "Unauthorized"}, 401
-            
+
         if not is_admin(username):
             return {"status": "error", "message": "Unauthorized"}, 403
-            
+
         current = db_sql("SELECT seen FROM reports WHERE id = ?;", 'reports_alerts', params=[report_id])
         new_seen = 0 if (current and current[0][0] == 1) else 1
         db_sql("UPDATE reports SET seen = ? WHERE id = ?;", 'reports_alerts', params=[new_seen, report_id])
-        
+
         unseen = db_sql("SELECT COUNT(*) FROM reports WHERE seen = 0 AND resolved = 0;", 'reports_alerts')
         unseen_count = unseen[0][0] if unseen else 0
-        
+
         return {"status": "success", "unseen_count": unseen_count}
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
@@ -3018,15 +3018,15 @@ def mark_report_resolved(report_id):
         password = session.get('password')
         if not username or not check_credentials(username, password):
             return {"status": "error", "message": "Unauthorized"}, 401
-            
+
         if not is_admin(username):
             return {"status": "error", "message": "Unauthorized"}, 403
-            
+
         db_sql("UPDATE reports SET resolved = 1 WHERE id = ?;", 'reports_alerts', params=[report_id])
-        
+
         unseen = db_sql("SELECT COUNT(*) FROM reports WHERE seen = 0 AND resolved = 0;", 'reports_alerts')
         unseen_count = unseen[0][0] if unseen else 0
-        
+
         return {"status": "success", "unseen_count": unseen_count}
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
@@ -3036,7 +3036,170 @@ def mark_report_resolved(report_id):
 
 
 
-def Recv(message, sid): 
+# ==============================================================================
+# ADMIN PUBLISH ENDPOINT — publishes News articles from the admin portal.
+# POST /admin/publish/  (multipart form: mode, title/body or html_file, cover)
+# ==============================================================================
+
+
+@app.route('/admin/publish/', methods=['POST'])
+def admin_publish_article():
+    try:
+        username = session.get('username')
+        password = session.get('password')
+        if not username or not check_credentials(username, password):
+            return {"status": "error", "message": "Unauthorized"}, 401
+
+        if not is_admin(username):
+            return {"status": "error", "message": "Unauthorized"}, 403
+
+        mode = (request.form.get('mode') or '').strip()
+        if mode not in ('manual', 'files'):
+            return {"status": "error", "message": "Invalid publish mode."}, 400
+
+        cover = request.files.get('cover')
+        if not cover or not cover.filename:
+            return {"status": "error", "message": "A background image is required."}, 400
+
+        # Cover image validation: real image extension AND image MIME type
+        cover_ext = cover.filename.rsplit('.', 1)[-1].lower() if '.' in cover.filename else ''
+        cover_mime = getattr(cover, 'mimetype', '') or ''
+        if cover_ext not in {'png', 'jpg', 'jpeg', 'gif', 'webp'} or not cover_mime.startswith('image/'):
+            return {"status": "error", "message": "The background must be an image (PNG, JPG, GIF, WEBP)."}, 400
+
+        title = ''
+        body_html = ''
+
+        if mode == 'manual':
+            title = (request.form.get('title') or '').strip()
+            body_html = request.form.get('body') or ''
+            if not title:
+                return {"status": "error", "message": "A title is required."}, 400
+            if not re.sub(r'<[^>]+>', '', body_html).strip():
+                return {"status": "error", "message": "The article content cannot be empty."}, 400
+        else:  # files mode
+            html_file = request.files.get('html_file')
+            if not html_file or not html_file.filename:
+                return {"status": "error", "message": "An HTML file is required."}, 400
+
+            if not html_file.filename.lower().endswith('.html'):
+                return {"status": "error", "message": "Only .html files are allowed."}, 400
+
+            raw_html = html_file.read().decode('utf-8', errors='replace')
+            title = html_file.filename[:-5].strip()  # filename minus .html
+
+            # Strip the dangerous stuff, then drop the outer document shell if
+            # the article is a full page (news pages render this as a fragment).
+            body_html = sanitize_article_html(raw_html)
+
+            if not re.sub(r'<[^>]+>', '', body_html).strip():
+                return {"status": "error", "message": "The HTML file has no readable content."}, 400
+
+        if not title:
+            return {"status": "error", "message": "A title is required."}, 400
+
+        # Sanitize title: letters, numbers, spaces, dashes only (used for the folder name)
+        safe_title = re.sub(r'[^a-zA-Z0-9 \-]', '', title).strip()
+        if not safe_title:
+            return {"status": "error", "message": "The title must contain letters or numbers."}, 400
+
+        news_dir = 'static/news'
+        article_dir = os.path.join(news_dir, safe_title)
+
+        if os.path.exists(article_dir):
+            return {"status": "error", "message": f"An article named '{safe_title}' already exists. Choose a different title."}, 400
+
+        # Compute the next sort number (max existing + 1)
+        next_number = 1
+        if os.path.exists(news_dir):
+            for folder in os.listdir(news_dir):
+                num_file = os.path.join(news_dir, folder, 'number.txt')
+                if os.path.isfile(num_file):
+                    try:
+                        with open(num_file, 'r', encoding='utf-8') as f:
+                            next_number = max(next_number, int(f.read().strip()) + 1)
+                    except (ValueError, OSError):
+                        pass
+
+        os.makedirs(article_dir, exist_ok=True)
+
+        # Write body
+        with open(os.path.join(article_dir, 'bodyInfo.html'), 'w', encoding='utf-8') as f:
+            f.write(body_html)
+
+        # Write cover image (always saved as cover.png so the news page finds it)
+        cover.save(os.path.join(article_dir, 'cover.png'))
+
+        # Write sort number
+        with open(os.path.join(article_dir, 'number.txt'), 'w', encoding='utf-8') as f:
+            f.write(str(next_number))
+
+        # Give the admin a notification dot for everyone (including themselves)
+        try:
+            add_unseen_admin_action('publish')
+        except Exception as e:
+            print(f"Publish: error adding unseen action: {e}")
+
+        return {"status": "success", "message": f"Article '{safe_title}' published to the News page."}
+
+    except Exception as e:
+        print(f"Admin publish error: {e}")
+        return {"status": "error", "message": "Server error while publishing."}, 500
+
+
+# ------------------------------------------------------------------------------
+# HTML sanitizer for uploaded article files
+# ------------------------------------------------------------------------------
+
+# Whole dangerous elements: <script>...</script>, <style>...</style>, etc.
+_DANGEROUS_BLOCK_RE = re.compile(
+    r'<\s*(script|style|iframe|object|embed|form|link|meta|base)\b[^>]*>.*?<\s*/\s*\1\s*>',
+    re.IGNORECASE | re.DOTALL
+)
+
+# Self-closing / unclosed dangerous tags: <script src="...">, <iframe ...>, <meta ...>
+_DANGEROUS_TAG_RE = re.compile(
+    r'<\s*/?\s*(script|style|iframe|object|embed|form|link|meta|base)\b[^>]*/?>',
+    re.IGNORECASE
+)
+
+# Inline event handlers: onclick="...", onerror='...', onload=..., etc.
+_EVENT_HANDLER_RE = re.compile(
+    r'\son\w+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)',
+    re.IGNORECASE
+)
+
+# Dangerous URL schemes in href/src/style/url(...): javascript:, vbscript:, data: (except images)
+_BAD_SCHEME_RE = re.compile(
+    r'(javascript|vbscript|data(?!:(?:image/(?:png|jpe?g|gif|webp))))\s*:',
+    re.IGNORECASE
+)
+
+
+def sanitize_article_html(html):
+    cleaned = html
+
+    # 1. Remove entire dangerous element blocks (script/style/iframe/...)
+    cleaned = _DANGEROUS_BLOCK_RE.sub('', cleaned)
+    # 2. Remove any leftover dangerous tags
+    cleaned = _DANGEROUS_TAG_RE.sub('', cleaned)
+    # 3. Remove inline event handlers (onclick, onerror, ...)
+    cleaned = _EVENT_HANDLER_RE.sub('', cleaned)
+    # 4. Neutralize javascript:/vbscript:/non-image data: URLs
+    cleaned = _BAD_SCHEME_RE.sub('blocked:', cleaned)
+
+    # 5. If the file is a full HTML document, keep only the body content
+    body_match = re.search(r'<\s*body[^>]*>(.*)<\s*/\s*body\s*>', cleaned, re.IGNORECASE | re.DOTALL)
+    if body_match:
+        cleaned = body_match.group(1)
+    else:
+        cleaned = re.sub(r'<\s*/?\s*(html|head|body|title|doctype[^>]*)\b[^>]*>', '', cleaned, flags=re.IGNORECASE)
+
+    return cleaned.strip()
+
+
+
+def Recv(message, sid):
     try:
         msg = json.loads(message)
     except (json.JSONDecodeError, TypeError):
@@ -3053,7 +3216,7 @@ def Recv(message, sid):
 
     if msg[0] == 'Message':
         data = msg[1]
-        
+
         try:
             setting = data['setting']
             room = data['room']
@@ -3088,7 +3251,7 @@ def Recv(message, sid):
                     user_message = "(this media has been restricted by your parental settings)"
 
             if setting == 'room':
-                
+
                 if check_room_access(room, username):
                     user_id = find_account_id_or_password_or_gender(username, 'id')
                     gmt_timestamp = convert_to_gmt(timestamp)
@@ -3111,7 +3274,7 @@ def Recv(message, sid):
                                             Server.send(str(['Message', {'id': message_id, 'username': username, 'message': user_message, 'timestamp': gmt_timestamp, 'reply_id': int(reply_index), 'reactions': [], 'deleted': 0, 'upload': upload}]), room=client_sid)
                 else:
                     print(f"[ERROR] User {username} does not have access to room {room}")
-            
+
             elif setting == 'dm':
                 # Verify user is a participant in this DM before sending
                 if check_dm_access(room, username):
@@ -3172,17 +3335,17 @@ def Recv(message, sid):
                 # Remove header if present
                 if ',' in image_data:
                     image_data = image_data.split(',')[1]
-                
+
                 image_bytes = base64.b64decode(image_data)
                 img = Image.open(io.BytesIO(image_bytes))
-                img = ImageOps.exif_transpose(img) # Fix rotation from phone cameras 
-                
+                img = ImageOps.exif_transpose(img) # Fix rotation from phone cameras
+
                 w, h = img.size
                 narrowest = min(w, h)
                 if narrowest > 800:
                     scale = 800 / narrowest
                     img = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
-                
+
                 # Save processed image
                 os.makedirs(config.UPLOAD_FOLDER, exist_ok=True)
                 while True:
@@ -3190,10 +3353,10 @@ def Recv(message, sid):
                     save_path = os.path.join(config.UPLOAD_FOLDER, save_filename)
                     if not os.path.exists(save_path):
                         break
-                
+
                 img.convert('RGB').save(save_path, 'JPEG', quality=85)
                 final_url = f"{config.UPLOAD_URL_PREFIX}/{save_filename}"
-                
+
                 # 2. Update Database & Check for completion
                 # Search across all room databases and DM databases
                 all_room_names = list(room_dict.keys())
@@ -3208,7 +3371,7 @@ def Recv(message, sid):
                         target_db = r
                         is_chat_room = True
                         break
-                
+
                 if not target_msg:
                     # Check DMs
                     for dm_db in ['boys_dm', 'girls_dm']:
@@ -3218,26 +3381,26 @@ def Recv(message, sid):
                             target_db = dm_db
                             is_chat_room = False
                             break
-                
+
                 if target_msg:
                     msg_id, current_upload = target_msg[0], target_msg[1]
                     # Replace ID with actual URL
                     ids = current_upload.split('|')
                     new_ids = [final_url if x == upload_id else x for x in ids]
                     new_upload = '|'.join(new_ids)
-                    
+
                     if is_chat_room:
                         db_sql("UPDATE messages SET upload = ? WHERE id = ?;", target_db, params=[new_upload, msg_id], chat_room=True)
                     else:
                         db_sql(f"UPDATE {target_db} SET upload = ? WHERE id = ?;", target_db, params=[new_upload, msg_id], chat_room=False)
-                    
+
                     # 3. Broadcast if finished
                     is_finished = True
                     for part in new_upload.split('|'):
                         if not (part.startswith(config.UPLOAD_URL_PREFIX + '/') or part.startswith('/static/uploads/')):
                             is_finished = False
                             break
-                    
+
                     if is_finished:
                         if is_chat_room:
                             msg_data = db_sql("SELECT user_id, message, timestamp, reply_id, reactions, deleted FROM messages WHERE id = ?;", target_db, params=[msg_id], chat_room=True)[0]
@@ -3297,16 +3460,16 @@ def Recv(message, sid):
         if str(offset).startswith('>'):
             offset = int(offset[1:])
             underhead = True
-        
+
         elif str(offset).startswith('<'):
             offset = int(offset[1:])
 
-        
+
         if not check_credentials(username, password):
             return
-            
+
         is_dm = '.$@-@&.' in room
-        
+
         if is_dm:
             if not check_dm_access(room, username):
                 return
@@ -3353,7 +3516,7 @@ def Recv(message, sid):
             password = data['password']
         except (KeyError, TypeError, AttributeError):
             return
-        
+
         if check_credentials(username, password):
             # DMs don't need room access check - but we must verify user is a participant
             if check_dm_access(room, username):
@@ -3370,7 +3533,7 @@ def Recv(message, sid):
                     Server.send(str(['Room Deleted', {'room': room}]), room=sid)
                 return # User not allowed in room or it is deleted
         else:
-            return 
+            return
 
     elif msg[0] == 'Switch Room':
         data = msg[1]
@@ -3382,7 +3545,7 @@ def Recv(message, sid):
             limit = data['limit']
         except (KeyError, TypeError, AttributeError):
             return
-        
+
         if check_credentials(username, password):
             if check_room_access(new_room, username):
                 process_room_leave(sid)
@@ -3424,7 +3587,7 @@ def Recv(message, sid):
                     Server.send(str(['Room Deleted', {'room': new_room}]), room=sid)
                 return # User not allowed in room or it is deleted
         else:
-            return 
+            return
 
     elif msg[0] == 'Switch DM':
         data = msg[1]
@@ -3436,18 +3599,18 @@ def Recv(message, sid):
             limit = data['limit']
         except (KeyError, TypeError, AttributeError):
             return
-        
+
         if check_credentials(username, password) and check_dm_access(new_dm, username):
             process_room_leave(sid)
             Server.server.leave_room(sid, sio_room_key(old_group))
             Server.server.enter_room(sid, sio_room_key(new_dm))
             process_room_join(sid, username, new_dm)
-            
+
             messages, actual_user_dm_username, lastTimeStamp, at_bottom, at_top = fetch_dm_messages(new_dm, username, limit, -1, False)
             convo_meta = get_dm_conversation_meta(new_dm, username)
 
             db_sql("""UPDATE accounts SET room = ? WHERE username = ?;""", 'accounts', params=[new_dm, username], chat_room=False)
-            
+
             Server.send(str(['Fetch DM Messages', {
                 'messages': messages,
                 'room': new_dm,
@@ -3486,11 +3649,11 @@ def Recv(message, sid):
                 user_rooms = []
 
                 user_id = find_account_id_or_password_or_gender(username, 'id')
-                
+
                 for room in all_rooms:
                     room_name = room[0]
                     has_access = False
-                    
+
                     if room[1] == 'public' and roomtype == 'public':
                         has_access = True
                     elif room[1] == 'private' and roomtype == 'private':
@@ -3500,14 +3663,14 @@ def Recv(message, sid):
                         members = split(room[6])
 
                         all_members = owners+managers+curators+members
-                        
+
                         if str(user_id) in all_members:
                             has_access = True
 
                     if has_access:
                         last_read_entry = db_sql("""SELECT last_viewed FROM last_read WHERE user_id = ? AND target_id = ? AND is_dm = 0;""", 'last_read', params=[user_id, room_name], chat_room=False)
                         lastTimeStamp = False
-                        
+
                         if last_read_entry:
                             lv = last_read_entry[0][0]
                             res = db_sql("SELECT id FROM messages WHERE timestamp > ? LIMIT 1;", room_name, params=[lv], chat_room=True)
@@ -3515,7 +3678,7 @@ def Recv(message, sid):
                                 lastTimeStamp = lv
                         else:
                             lastTimeStamp = '1970-01-01 00:00:00'
-                            
+
                         user_rooms.append({'name': room_name, 'description': room[2], 'emoji': room[7], 'lastTimeStamp': lastTimeStamp})
 
                 Server.send(str(['Get Rooms', user_rooms]), room=sid)
@@ -3533,13 +3696,13 @@ def Recv(message, sid):
             dms = []
             dms_ids = split(db_sql("""SELECT dms FROM accounts WHERE username = ?;""", 'accounts', params=[username], chat_room=False)[0][0])
             user_id = find_account_id_or_password_or_gender(username, 'id')
-            
+
             if dms_ids:
                 for dm in dms_ids:
                     actual_dm_id = str(dm)
                     if actual_dm_id[0] == 'u':
                         actual_dm_id = actual_dm_id[1:]
-                        
+
                     dm_info_row = db_sql("""SELECT username, first_name, last_name, id FROM accounts WHERE id = ?;""", 'accounts', params=[actual_dm_id], chat_room=False)
                     if dm_info_row:
                         dm_info = dm_info_row[0]
@@ -3548,12 +3711,12 @@ def Recv(message, sid):
                             continue
                         target_id = f"{min(int(user_id), int(dm_info[3]))}-{max(int(user_id), int(dm_info[3]))}"
                         last_read_entry = db_sql("""SELECT last_viewed FROM last_read WHERE user_id = ? AND target_id = ? AND is_dm = 1;""", 'last_read', params=[user_id, target_id], chat_room=False)
-                        
+
                         lastTimeStamp = False
-                        
+
                         convo_hash = f"{user_id}-{dm_info[3]}"
                         anti_convo_hash = f"{dm_info[3]}-{user_id}"
-                        
+
                         if last_read_entry:
                             lv = last_read_entry[0][0]
                             # check if there are new messages
@@ -3563,9 +3726,9 @@ def Recv(message, sid):
                                 lastTimeStamp = lv
                         else:
                             lastTimeStamp = '1970-01-01 00:00:00'
-                            
+
                         dms.append({'username': dm_info[0], 'first_name': dm_info[1], 'last_name': dm_info[2], 'lastTimeStamp': lastTimeStamp})
-                        
+
             Server.send(str(['Get Dms', dms]), room=sid)
 
     elif msg[0] == 'Added Reaction':
@@ -3599,7 +3762,7 @@ def Recv(message, sid):
                     if user_id not in reactions_dict[reaction]:
                         reactions_dict[reaction].append(user_id)
                     new_str = encode_reactions_ids(reactions_dict)
-                    
+
                     db_sql(f"""UPDATE {genderDict[primary_gender]} SET reactions = ? WHERE (convo_hash = ? OR convo_hash = ?) AND id = ?;""", genderDict[primary_gender], params=[new_str, convo_hash, anti_convo_hash, index], chat_room=False)
 
                     Server.send(str(['Added Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=sio_room_key(room))
@@ -3612,9 +3775,9 @@ def Recv(message, sid):
                     if user_id not in reactions_dict[reaction]:
                         reactions_dict[reaction].append(user_id)
                     new_str = encode_reactions_ids(reactions_dict)
-                    
+
                     db_sql("""UPDATE messages SET reactions = ? WHERE id = ?;""", room, params=[new_str, index], chat_room=True)
-                    
+
                     Server.send(str(['Added Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=sio_room_key(room))
 
     elif msg[0] == 'Removed Reaction':
@@ -3651,7 +3814,7 @@ def Recv(message, sid):
 
                     db_sql(f"""UPDATE {genderDict[primary_gender]} SET reactions = ? WHERE (convo_hash = ? OR convo_hash = ?) AND id = ?;""", genderDict[primary_gender], params=[new_str, convo_hash, anti_convo_hash, index], chat_room=False)
 
-                    Server.send(str(['Removed Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=sio_room_key(room))  
+                    Server.send(str(['Removed Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=sio_room_key(room))
             else:
                 if check_room_access(room, username):
                     current_str = db_sql("""SELECT reactions FROM messages WHERE id = ?;""", room, params=[index], chat_room=True)[0][0]
@@ -3661,10 +3824,10 @@ def Recv(message, sid):
                         if not reactions_dict[reaction]:
                             del reactions_dict[reaction]
                     new_str = encode_reactions_ids(reactions_dict)
-                    
+
                     db_sql("""UPDATE messages SET reactions = ? WHERE id = ?;""", room, params=[new_str, index], chat_room=True)
-                    
-                    Server.send(str(['Removed Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=sio_room_key(room))  
+
+                    Server.send(str(['Removed Reaction', {'emoji': reaction, 'username': username, 'index': index}]), room=sio_room_key(room))
 
     elif msg[0] == 'Fetch Special Reply Message':
         data = msg[1]
@@ -3693,7 +3856,7 @@ def Recv(message, sid):
                     user_id, message_text, timestamp, reply_id, upload, reactions, is_deleted = db_sql(f"""SELECT sender_id, message, timestamp, reply_id, upload, reactions, deleted FROM {genderDict[primary_gender]} WHERE (convo_hash = ? OR convo_hash = ?) AND id = ?;""", genderDict[primary_gender], params=[convo_hash, anti_convo_hash, index], chat_room=False)[0]
 
                     original_username = find_username_from_id(user_id)
-                    
+
                     # Soft-delete masking
                     if is_deleted:
                         message_text = "(message has been deleted)"
@@ -3714,7 +3877,7 @@ def Recv(message, sid):
                 if check_room_access(room, username):
                     user_id, message_text, timestamp, reply_id, upload, reactions, is_deleted = db_sql("""SELECT user_id, message, timestamp, reply_id, upload, reactions, deleted FROM messages WHERE id = ?;""", room, params=[index], chat_room=True)[0]
                     original_username = find_username_from_id(user_id)
-                    
+
                     # Soft-delete masking
                     if is_deleted:
                         message_text = "(message has been deleted)"
@@ -3742,7 +3905,7 @@ def Recv(message, sid):
             limit = data['limit']
         except (KeyError, TypeError, AttributeError):
             return
-        
+
         if check_credentials(username, password):
             if '.$@-@&.' in room:
                 if check_dm_access(room, username):
@@ -3756,12 +3919,12 @@ def Recv(message, sid):
                     genderDict = {'male': 'boys_dm', 'female': 'girls_dm'}
 
                     raw_messages = db_sql(f"""
-                        SELECT id, sender_id, message, timestamp, reply_id, upload, reactions, deleted 
-                        FROM {genderDict[primary_gender]} 
+                        SELECT id, sender_id, message, timestamp, reply_id, upload, reactions, deleted
+                        FROM {genderDict[primary_gender]}
                         WHERE (convo_hash = ? OR convo_hash = ?) AND id >= ? AND id <= ?
                         ORDER BY id ASC;
                     """, genderDict[primary_gender], params=[convo_hash, anti_convo_hash, index - limit, index + limit], chat_room=False)
-                                        
+
 
                     messages = []
                     for msg in raw_messages:
@@ -3824,8 +3987,8 @@ def Recv(message, sid):
                 return # Invalid password
         else:
             return # User not found
-    
-            
+
+
     elif msg[0] == 'Log In':
         data = msg[1]
         try:
@@ -3874,7 +4037,7 @@ def Recv(message, sid):
             if remove_go_spaces(str(user_id)) in query:
                 Server.send(str(['Create DM Results', 'DM Already Exists']), room=sid)
                 return
-            
+
             else:
                 query.append(str(user_id))
                 db_sql("""UPDATE accounts SET dms = ? WHERE username = ?;""", 'accounts', params=[join(query), username], chat_room=False)
@@ -3882,7 +4045,7 @@ def Recv(message, sid):
                 if remove_go_spaces(str(username_id)) not in user_dms:
                     user_dms.append(str(username_id))
                     db_sql("""UPDATE accounts SET dms = ? WHERE username = ?;""", 'accounts', params=[join(user_dms), user], chat_room=False)
-                
+
                 # Send an introductory message from Server into the DM
                 try:
                     primary_gender = find_account_id_or_password_or_gender(username, 'gender')
@@ -3906,7 +4069,7 @@ def Recv(message, sid):
         if not isinstance(data,dict) or not all(isinstance(data.get(k),str) for k in required_fields):
             Server.send(str(['Create Account Results', '', 'Invalid Request']), room=sid)
             return
-        
+
         username = remove_go_spaces(data['username'])
 
         # Check if username already exists (case-insensitive and no spaces)
@@ -3917,7 +4080,7 @@ def Recv(message, sid):
         if clean_username in existing_usernames:
             Server.send(str(['Create Account Results', data['username'], 'Username Exists']), room=sid)
             return
-        
+
         # Check that gender is valid
         if gender not in ('male', 'female'):
             Server.send(str(['Create Account Results', '', 'Invalid Request']),room=sid)
@@ -3934,7 +4097,7 @@ def Recv(message, sid):
         # Get IP and Fetch Location Data
         ip = Server.server.environ[sid].get('REMOTE_ADDR', '127.0.0.1')
         loc = get_location_data(ip)
-        
+
         # Username available - create account
         now = datetime.datetime.now()
         now_str = now.strftime('%Y-%m-%d %H:%M:%S')
@@ -3954,7 +4117,7 @@ def Recv(message, sid):
 
         os.makedirs(config.AVATAR_FOLDER, exist_ok=True)
         shutil.copyfile(f'static/graphics/default{gender.capitalize()}.png', f'{config.AVATAR_FOLDER}/{username}.png')
-        
+
         Server.send(str(['Create Account Results', data['username'], 'Success']), room=sid)
 
     elif msg[0] == 'Create Room':
@@ -3983,7 +4146,7 @@ def Recv(message, sid):
             if query:
                 Server.send(str(['Create Room Results', 'Room Already Exists']), room=sid)
                 return
-            
+
             else:
                 os.makedirs('rooms', exist_ok=True)
                 rooms_dir = os.path.realpath('rooms')
@@ -4007,14 +4170,14 @@ def Recv(message, sid):
                         deleted BOOLEAN NOT NULL DEFAULT 0
                     );
                 ''')
-                
+
                 new_room_connection.close()
 
                 room_dict[roomname] = {'file_path': f'rooms/{roomname}.db', 'lock': Lock()}
 
                 room_created_at = datetime.datetime.now().strftime("%B %d, %Y")
                 db_sql("""INSERT INTO rooms (room_name, description, room_type, owners, managers, curators, members, emoji, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);""", 'rooms', params=[roomname, description, roomtype, str(find_account_id_or_password_or_gender(username, 'id')), '', '', '', emoji, room_created_at], chat_room=False)
-                
+
                 Server.send(str(['Create Room Results', 'Room Created']), room=sid)
 
     elif msg[0] == 'Update Profile':
@@ -4024,7 +4187,7 @@ def Recv(message, sid):
         if not isinstance(data,dict) or not all(isinstance(data.get(k),str) for k in required_fields):
             Server.send(str(['Update Profile Results', '', 'Invalid Request']), room=sid)
             return
-        
+
         old_username = data['username'].replace('&#39;', "'").replace('&#47;', "/").replace('&#34;', '"')
         old_password = data['password'].replace('&#39;', "'").replace('&#47;', "/").replace('&#34;', '"')
         new_username = data['new_username'].replace('&#39;', "'").replace('&#47;', "/").replace('&#34;', '"')
@@ -4037,7 +4200,7 @@ def Recv(message, sid):
 
         if check_credentials(old_username, old_password):
             user_id = find_account_id_or_password_or_gender(old_username, 'id')
-            
+
             # Check for invalid filename characters
             invalid_chars = r'\/:*?"<>|'
             found_invalid = [c for c in new_username if c in invalid_chars]
@@ -4051,7 +4214,7 @@ def Recv(message, sid):
                 if existing:
                     Server.send(str(['Update Profile Results', {'status': 'error', 'message': 'Username already exists'}]), room=sid)
                     return
-            
+
             # Parse new_location into city, state, country
             city_parsed = ''
             state_parsed = ''
@@ -4077,7 +4240,7 @@ def Recv(message, sid):
 
             # Update database
             db_sql("""UPDATE accounts SET username = ?, password = ?, first_name = ?, last_name = ?, show_location = ?, email = ?, city = ?, state = ?, country = ? WHERE id = ?;""", 'accounts', params=[new_username, final_password, new_first_name, new_last_name, new_show_location, new_email, city_parsed, state_parsed, country_parsed, user_id], chat_room=False)
-            
+
             # Remove from caches as requested
             for u in [old_username, new_username]:
                 if u in accounts_dict:
@@ -4092,7 +4255,7 @@ def Recv(message, sid):
             if username_changed:
                 # Reset room to mainroom to avoid stale DM room names crashing the server
                 db_sql("UPDATE accounts SET room = 'mainroom' WHERE id = ?;", 'accounts', params=[user_id], chat_room=False)
-                
+
                 # Rename profile picture if it exists
                 old_pic = f'{config.AVATAR_FOLDER}/{old_username}.png'
                 new_pic = f'{config.AVATAR_FOLDER}/{new_username}.png'
@@ -4153,21 +4316,21 @@ def Recv(message, sid):
                 # Strip the data URL prefix if present
                 if ',' in image_data:
                     image_data = image_data.split(',')[1]
-                
+
                 # Decode base64 string to bytes
                 image_bytes = base64.b64decode(image_data)
-                
+
                 # Open with Pillow
                 image = Image.open(io.BytesIO(image_bytes))
-                
+
                 # Ensure it's exactly 800x800, using ImageOps.fit to crop the center if needed
                 image = ImageOps.fit(image, (800, 800), method=Image.Resampling.LANCZOS)
-                
+
                 # Save as PNG
                 os.makedirs(config.AVATAR_FOLDER, exist_ok=True)
                 save_path = f'{config.AVATAR_FOLDER}/{username}.png'
                 image.save(save_path, 'PNG')
-                
+
                 Server.send(str(['Update Profile Picture Result', {'status': 'success', 'message': 'Profile picture updated successfully!'}]), room=sid)
             except Exception as e:
                 print(f"Error processing profile picture: {e}")
@@ -4181,7 +4344,7 @@ def Recv(message, sid):
             room = data['room']
         except (KeyError, TypeError, AttributeError):
             return
-        
+
         if check_credentials(username, password) and check_room_access(room, username):
             room_info = db_sql("SELECT owners, managers, curators, members, room_type FROM rooms WHERE room_name = ?;", 'rooms', params=[room], chat_room=False)
             if room_info:
@@ -4190,13 +4353,13 @@ def Recv(message, sid):
                 curators_list = split(room_info[0][2])
                 members_list = split(room_info[0][3])
                 room_type = room_info[0][4]
-                
+
                 my_id = str(find_account_id_or_password_or_gender(username, 'id'))
                 my_role = 'Member'
                 if my_id in owners_list: my_role = 'Owner'
                 elif my_id in managers_list: my_role = 'Manager'
                 elif my_id in curators_list: my_role = 'Curator'
-                
+
                 is_curr_admin = is_admin(username)
                 members_data = []
                 def append_users(id_list, role_name):
@@ -4213,12 +4376,12 @@ def Recv(message, sid):
                                 'lastName': u_info[0][2],
                                 'role': role_name
                             })
-                
+
                 append_users(owners_list, 'Owner')
                 append_users(managers_list, 'Manager')
                 append_users(curators_list, 'Curator')
                 append_users(members_list, 'Member')
-                
+
                 Server.send(str(['Get Room Members Results', {'members': members_data, 'myRole': my_role, 'roomType': room_type}]), room=sid)
 
     elif msg[0] == 'Update Room Member':
@@ -4231,7 +4394,7 @@ def Recv(message, sid):
             action = data['action'] # 'promote', 'demote', 'remove'
         except (KeyError, TypeError, AttributeError):
             return
-        
+
         if check_credentials(username, password) and check_room_access(room, username):
             room_info = db_sql("SELECT owners, managers, curators, members, room_type FROM rooms WHERE room_name = ?;", 'rooms', params=[room], chat_room=False)
             if room_info:
@@ -4240,23 +4403,23 @@ def Recv(message, sid):
                 curators_list = split(room_info[0][2])
                 members_list = split(room_info[0][3])
                 room_type = room_info[0][4]
-                
+
                 my_id = str(find_account_id_or_password_or_gender(username, 'id'))
                 target_id = str(find_account_id_or_password_or_gender(target_username, 'id'))
-                
+
                 if not target_id: return
                 if my_id == target_id: return # CANNOT EDIT YOURSELF
-                
+
                 my_role = 'Member'
                 if my_id in owners_list: my_role = 'Owner'
                 elif my_id in managers_list: my_role = 'Manager'
                 elif my_id in curators_list: my_role = 'Curator'
-                
+
                 target_role = 'Member'
                 if target_id in owners_list: target_role = 'Owner'
                 elif target_id in managers_list: target_role = 'Manager'
                 elif target_id in curators_list: target_role = 'Curator'
-                
+
                 # Role Permission Check:
                 # Owners can edit their own rank (other Owners) and below.
                 # Managers can edit ranks STRICTLY below them (Curator, Member).
@@ -4270,10 +4433,10 @@ def Recv(message, sid):
                     if target_role == 'Member': can_this_role_edit = True
 
                 if not can_this_role_edit: return
-                
+
                 # Check permissions and linearity
                 success = False
-                
+
                 if action == 'promote':
                     if target_role == 'Member':
                         if room_type == 'public' and (my_role in ['Owner', 'Manager']):
@@ -4284,17 +4447,17 @@ def Recv(message, sid):
                             members_list.remove(target_id)
                             curators_list.append(target_id)
                             success = True
-                            
+
                     elif target_role == 'Curator' and room_type == 'private' and my_role in ['Owner', 'Manager']:
                         curators_list.remove(target_id)
                         managers_list.append(target_id)
                         success = True
-                        
+
                     elif target_role == 'Manager' and my_role == 'Owner':
                         managers_list.remove(target_id)
                         owners_list.append(target_id)
                         success = True
-                        
+
                 elif action == 'demote':
                     if target_role == 'Owner' and my_role == 'Owner':
                         owners_list.remove(target_id)
@@ -4303,22 +4466,22 @@ def Recv(message, sid):
                     elif target_role == 'Manager':
                         if my_role == 'Owner':
                            managers_list.remove(target_id)
-                           if room_type == 'public': 
+                           if room_type == 'public':
                                success = True
-                           else: 
+                           else:
                                curators_list.append(target_id)
                                success = True
                     elif target_role == 'Curator' and room_type == 'private' and (my_role in ['Owner', 'Manager']):
                         curators_list.remove(target_id)
                         members_list.append(target_id)
                         success = True
-                        
+
                 elif action == 'remove':
                     # Member can be removed by Curator+
                     # Curator can be removed by Manager+
                     # Manager can be removed by Owner+
                     # Other Owner can be removed by Owner+
-                    
+
                     if target_role == 'Member' and my_role in ['Owner', 'Manager', 'Curator']:
                         members_list.remove(target_id)
                         success = True
@@ -4331,7 +4494,7 @@ def Recv(message, sid):
                     elif target_role == 'Owner' and my_role == 'Owner':
                         owners_list.remove(target_id)
                         success = True
-                        
+
                 if success:
                     db_sql("UPDATE rooms SET owners=?, managers=?, curators=?, members=? WHERE room_name=?;", 'rooms', params=[join(owners_list), join(managers_list), join(curators_list), join(members_list), room], chat_room=False)
                     Server.send(str(['Room Member Updated', {}]), room=sio_room_key(room))
@@ -4347,7 +4510,7 @@ def Recv(message, sid):
             new_username = data['new_username']
         except (KeyError, TypeError, AttributeError):
             return
-        
+
         if check_credentials(username, password) and check_room_access(room, username):
             room_info = db_sql("SELECT owners, managers, curators, members, room_type FROM rooms WHERE room_name = ?;", 'rooms', params=[room], chat_room=False)
             if room_info:
@@ -4356,21 +4519,21 @@ def Recv(message, sid):
                 curators_list = split(room_info[0][2])
                 members_list = split(room_info[0][3])
                 room_type = room_info[0][4]
-                
+
                 my_id = str(find_account_id_or_password_or_gender(username, 'id'))
-                
+
                 # Check if I have permission to add (Owner, Manager, Curator)
                 if my_id not in owners_list and my_id not in managers_list and my_id not in curators_list:
                     return
-                
+
                 target_user = find_account_id_or_password_or_gender(new_username, 'id')
-                
+
                 if not target_user:
                     Server.send(str(['Room Error', f"User '{new_username}' not found."]), room=sid)
                     return
-                
+
                 new_id = str(target_user)
-                
+
                 if new_id not in owners_list and new_id not in managers_list and new_id not in curators_list and new_id not in members_list:
                     if room_type == 'public':
                         managers_list.append(new_id)
@@ -4389,23 +4552,23 @@ def Recv(message, sid):
             room = data['room']
         except (KeyError, TypeError, AttributeError):
             return
-        
+
         if check_credentials(username, password) and room.lower() != 'mainroom':
             room_info = db_sql("SELECT owners FROM rooms WHERE room_name = ?;", 'rooms', params=[room], chat_room=False)
             if room_info:
                 owners_list = split(room_info[0][0])
                 my_id = str(find_account_id_or_password_or_gender(username, 'id'))
-                
+
                 if my_id in owners_list:
                     # 1. Soft-delete in rooms.db
                     db_sql("UPDATE rooms SET deleted = 1 WHERE room_name = ?;", 'rooms', params=[room], chat_room=False)
-                    
+
                     # 2. DO NOT delete room database file (Data Retention)
-                    
+
                     # 3. Update room_dict
                     if room in room_dict:
                         del room_dict[room]
-                    
+
                     # 4. Notify everyone in the room to leave
                     Server.send(str(['Room Deleted', {'room': room}]), room=sio_room_key(room))
                     print(f"Room '{room}' soft-deleted by owner '{username}'")
@@ -4423,40 +4586,40 @@ def Recv(message, sid):
             index = data['index']
         except (KeyError, TypeError, AttributeError):
             return
-        
+
         if check_credentials(username, password):
             try:
                 index = int(index)
             except (ValueError, TypeError):
                 return
-                
+
             user_id = find_account_id_or_password_or_gender(username, 'id')
             is_dm = '.$@-@&.' in room
             has_access = False
-            
+
             if is_dm:
                 has_access = check_dm_access(room, username)
             else:
                 has_access = check_room_access(room, username)
-                
+
             if has_access:
                 prev_timestamp = None
                 target_id = room
-                
+
                 if is_dm:
                     primary_user_id = find_account_id_or_password_or_gender(room.split('.$@-@&.')[0], 'id')
                     primary_gender = find_account_id_or_password_or_gender(room.split('.$@-@&.')[0], 'gender')
                     secondary_user_id = find_account_id_or_password_or_gender(room.split('.$@-@&.')[1], 'id')
-                    
+
                     ids = sorted([int(primary_user_id), int(secondary_user_id)])
                     target_id = f"{ids[0]}-{ids[1]}"
-                    
+
                     convo_hash = f"{primary_user_id}-{secondary_user_id}"
                     anti_convo_hash = f"{secondary_user_id}-{primary_user_id}"
-                    
+
                     fm_to_gb = {'female': 'girls_dm', 'male': 'boys_dm'}
                     db_table = fm_to_gb[primary_gender]
-                    
+
                     curr_msg = db_sql(f"SELECT timestamp FROM {db_table} WHERE (convo_hash = ? OR convo_hash = ?) AND id = ?;", db_table, params=[convo_hash, anti_convo_hash, index], chat_room=False)
                     if curr_msg:
                         try:
@@ -4473,10 +4636,10 @@ def Recv(message, sid):
                             prev_timestamp = dt.strftime("%Y-%m-%d %H:%M:%S")
                         except Exception:
                             prev_timestamp = "1970-01-01 00:00:00"
-                
+
                 if prev_timestamp:
                     db_sql("INSERT OR REPLACE INTO last_read (user_id, target_id, is_dm, last_viewed) VALUES (?, ?, ?, ?);", 'last_read', params=[user_id, target_id, is_dm, prev_timestamp], chat_room=False)
-                    
+
                     if sid in sid_to_room_state:
                         sid_to_room_state[sid]['ignore_next_leave'] = True
 
@@ -4495,9 +4658,9 @@ def Recv(message, sid):
         if check_credentials(username, password):
             is_dm = '.$@-@&.' in room
             my_id = find_account_id_or_password_or_gender(username, 'id')
-            
+
             can_delete = False
-            
+
             if is_dm:
                 # Check if it's the sender
                 if check_dm_access(room, username):
@@ -4505,7 +4668,7 @@ def Recv(message, sid):
                     primary_gender = find_account_id_or_password_or_gender(room.split('.$@-@&.')[0], 'gender')
                     fm_to_gb = {'female': 'girl', 'male': 'boy'}
                     db_table = f"{fm_to_gb[primary_gender]}s_dm"
-                    
+
                     message_info = db_sql(f"SELECT sender_id FROM {db_table} WHERE id = ?;", db_table, params=[index], chat_room=False)
                     if message_info and message_info[0][0] == my_id:
                         can_delete = True
@@ -4525,7 +4688,7 @@ def Recv(message, sid):
                                 managers = split(room_info[0][1])
                                 if str(my_id) in owners or str(my_id) in managers:
                                     can_delete = True
-            
+
             if can_delete:
                 if is_dm:
                     primary_gender = find_account_id_or_password_or_gender(room.split('.$@-@&.')[0], 'gender')
@@ -4534,7 +4697,7 @@ def Recv(message, sid):
                     db_sql(f"UPDATE {db_table} SET deleted = 1 WHERE id = ?;", db_table, params=[index], chat_room=False)
                 else:
                     db_sql("UPDATE messages SET deleted = 1 WHERE id = ?;", room, params=[index], chat_room=True)
-                
+
                 Server.send(str(['Message Deleted', {'id': index, 'room': room}]), room=sio_room_key(room))
 
     elif msg[0] == 'Add GIF':
@@ -4661,7 +4824,7 @@ def Recv(message, sid):
             try:
                 # Clean query
                 clean_query = clean_keyword(query)
-                
+
                 # If query is empty, show all unique keywords (limited)
                 if not clean_query:
                     results = db_sql(
@@ -4674,7 +4837,7 @@ def Recv(message, sid):
                         "SELECT DISTINCT keyword FROM gif_tags WHERE keyword LIKE ? ORDER BY keyword ASC LIMIT 50;",
                         'gif_whitelist', params=[clean_query + '%'], chat_room=False
                     )
-                
+
                 keyword_list = [row[0] for row in results]
                 Server.send(str(['Matching Keywords Result', {'status': 'success', 'keywords': keyword_list, 'query': query}]), room=sid)
             except Exception as e:
@@ -4725,7 +4888,7 @@ def Recv(message, sid):
                     if not existing:
                         Server.send(str(['Update GIF Keywords Result', {'status': 'error', 'message': 'GIF not found in whitelist'}]), room=sid)
                         return
-                    
+
                     gif_db_id = existing[0][0]
 
                     # 2. Clean new keywords
@@ -4770,7 +4933,7 @@ def Recv(message, sid):
             try:
                 is_curr_admin = is_admin(username)
                 clean_query = remove_go_spaces(query.lower())
-                
+
                 limit_val = 50 if is_curr_admin else 200
                 if clean_query:
                     results = db_sql(
@@ -4805,7 +4968,7 @@ def Recv(message, sid):
                         other_username = row[0]
                         if other_username.lower() == username.lower():
                             continue
-                        
+
                         other_dm_lock = bool(row[3])
                         other_restricted_list = []
                         if other_dm_lock:
@@ -4870,17 +5033,17 @@ def Recv(message, sid):
                     if m_city: loc_parts.append(m_city)
                     if m_state: loc_parts.append(m_state)
                     m_location = ", ".join(loc_parts) if loc_parts else m_country
-                    
+
                     # Calculate age (needed for filters and return payload)
                     m_age = get_user_age_from_dob(m_dob)
 
                     # Friend check
                     is_friend = str(m_id) in curr_friends
-                    
+
                     # Filter by tab == 'friends'
                     if tab == 'friends' and not is_friend:
                         continue
-                        
+
                     # Custom restricted list check (bypassed for admins)
                     if not is_curr_admin:
                         m_restricted_list = []
@@ -4890,15 +5053,15 @@ def Recv(message, sid):
 
                         if m_username.lower() in curr_restricted_users or username.lower() in m_restricted_list:
                             continue
-                            
+
                     # Filter by search_query
                     if search_query:
                         sq_clean = remove_go_spaces(search_query.lower())
-                        if (sq_clean not in remove_go_spaces(m_username.lower()) and 
-                            sq_clean not in remove_go_spaces(m_first_name.lower()) and 
+                        if (sq_clean not in remove_go_spaces(m_username.lower()) and
+                            sq_clean not in remove_go_spaces(m_first_name.lower()) and
                             sq_clean not in remove_go_spaces(m_last_name.lower())):
                             continue
-                            
+
                     # Filter by filters dict
                     if filters:
                         # Age filter
@@ -4916,7 +5079,7 @@ def Recv(message, sid):
                                     continue
                             except ValueError:
                                 pass
-                                
+
                         # Gender filter
                         f_gender = filters.get('gender')
                         if f_gender:
@@ -4926,16 +5089,16 @@ def Recv(message, sid):
                             elif isinstance(f_gender, str) and f_gender != '':
                                 if m_gender != f_gender:
                                     continue
-                                    
+
                         # Location filter
                         f_loc = filters.get('location')
                         if f_loc:
                             f_loc_clean = remove_go_spaces(f_loc.lower())
                             if not m_show_location:
                                 continue
-                            if (f_loc_clean not in remove_go_spaces(m_location.lower()) and 
-                                f_loc_clean not in remove_go_spaces(m_city.lower()) and 
-                                f_loc_clean not in remove_go_spaces(m_state.lower()) and 
+                            if (f_loc_clean not in remove_go_spaces(m_location.lower()) and
+                                f_loc_clean not in remove_go_spaces(m_city.lower()) and
+                                f_loc_clean not in remove_go_spaces(m_state.lower()) and
                                 f_loc_clean not in remove_go_spaces(m_country.lower())):
                                 continue
 
@@ -4959,7 +5122,7 @@ def Recv(message, sid):
                         'is_friend': is_friend,
                         'color_main': color_main
                     })
-                
+
                 # Sort results based on user selection
                 sort_by = data.get('sort_by', 'last_name')
                 if sort_by == 'first_name':
@@ -4991,17 +5154,17 @@ def Recv(message, sid):
             try:
                 if friend_id is None and friend_username:
                     friend_id = find_account_id_or_password_or_gender(friend_username, 'id')
-                
+
                 if friend_id:
                     curr_info = db_sql("SELECT id, friends FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
                     if curr_info:
                         curr_id = curr_info[0][0]
                         friends_list = split(curr_info[0][1])
-                        
+
                         if str(friend_id) not in friends_list:
                             friends_list.append(str(friend_id))
                             db_sql("UPDATE accounts SET friends = ? WHERE id = ?;", 'accounts', params=[join(friends_list), curr_id], chat_room=False)
-                        
+
                         Server.send(str(['Add Friend Result', {'status': 'success', 'friend_id': friend_id, 'friend_username': friend_username}]), room=sid)
             except Exception as e:
                 print(f"Add Friend Error: {e}")
@@ -5022,17 +5185,17 @@ def Recv(message, sid):
             try:
                 if friend_id is None and friend_username:
                     friend_id = find_account_id_or_password_or_gender(friend_username, 'id')
-                
+
                 if friend_id:
                     curr_info = db_sql("SELECT id, friends FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
                     if curr_info:
                         curr_id = curr_info[0][0]
                         friends_list = split(curr_info[0][1])
-                        
+
                         if str(friend_id) in friends_list:
                             friends_list.remove(str(friend_id))
                             db_sql("UPDATE accounts SET friends = ? WHERE id = ?;", 'accounts', params=[join(friends_list), curr_id], chat_room=False)
-                        
+
                         Server.send(str(['Remove Friend Result', {'status': 'success', 'friend_id': friend_id, 'friend_username': friend_username}]), room=sid)
             except Exception as e:
                 print(f"Remove Friend Error: {e}")
@@ -5329,26 +5492,26 @@ def Recv(message, sid):
                 user_res = db_sql("SELECT username FROM accounts WHERE LOWER(username) = LOWER(?);", 'accounts', params=[target_user], chat_room=False)
                 if user_res:
                     canonical_username = user_res[0][0]
-                    
+
                     if is_admin(canonical_username):
                         Server.send(str(['Update Freeze Status Result', {'status': 'error', 'message': 'Admins are not allowed to freeze other admins.'}]), room=sid)
                         return
-                        
+
                     db_sql("UPDATE accounts SET frozen = ? WHERE username = ?;", 'accounts', params=[frozen, canonical_username], chat_room=False)
-                    
+
                     # Clear from memory cache
                     if canonical_username in accounts_dict:
                         del accounts_dict[canonical_username]
                     for k in list(accounts_dict.keys()):
                         if k.lower() == canonical_username.lower():
                             del accounts_dict[k]
-                            
+
                     # Live notify target user
                     target_id = find_account_id_or_password_or_gender(canonical_username, 'id')
                     for client_sid, state in list(sid_to_room_state.items()):
                         if state.get('user_id') == target_id:
                             Server.send(str(['Account Freeze Status Changed', {'frozen': bool(frozen)}]), room=client_sid)
-                            
+
                     Server.send(str(['Update Freeze Status Result', {'status': 'success', 'target_user': canonical_username, 'frozen': frozen}]), room=sid)
                 else:
                     Server.send(str(['Update Freeze Status Result', {'status': 'error', 'message': 'User not found'}]), room=sid)
@@ -5371,15 +5534,15 @@ def Recv(message, sid):
                 user_res = db_sql("SELECT username FROM accounts WHERE LOWER(username) = LOWER(?);", 'accounts', params=[target_user], chat_room=False)
                 if user_res:
                     canonical_username = user_res[0][0]
-                    db_sql("""UPDATE accounts SET 
-                        pl_read_dms = ?, 
-                        pl_block_media = ?, 
-                        pl_dm_lock = ?, 
-                        pl_restricted_users = ?, 
-                        pl_curfew = ?, 
-                        pl_curfew_offline = ?, 
-                        pl_curfew_online = ?, 
-                        pl_block_games = ? 
+                    db_sql("""UPDATE accounts SET
+                        pl_read_dms = ?,
+                        pl_block_media = ?,
+                        pl_dm_lock = ?,
+                        pl_restricted_users = ?,
+                        pl_curfew = ?,
+                        pl_curfew_offline = ?,
+                        pl_curfew_online = ?,
+                        pl_block_games = ?
                         WHERE username = ?;""", 'accounts', params=[
                             int(locks.get('readDms', 1)),
                             int(locks.get('blockMedia', 0)),
@@ -5391,14 +5554,14 @@ def Recv(message, sid):
                             int(locks.get('blockGames', 0)),
                             canonical_username
                         ], chat_room=False)
-                    
+
                     # Clear from memory cache
                     if canonical_username in accounts_dict:
                         del accounts_dict[canonical_username]
                     for k in list(accounts_dict.keys()):
                         if k.lower() == canonical_username.lower():
                             del accounts_dict[k]
-                            
+
                     Server.send(str(['Update Parental Locks Result', {'status': 'success', 'target_user': canonical_username}]), room=sid)
                 else:
                     Server.send(str(['Update Parental Locks Result', {'status': 'error', 'message': 'User not found'}]), room=sid)
@@ -5412,7 +5575,7 @@ def Recv(message, sid):
         password = data.get('password')
         target_user = data.get('target_user')
         command = data.get('command')
-        
+
         if check_credentials(username, password) and is_admin(username):
             try:
                 user_res = db_sql("SELECT username FROM accounts WHERE LOWER(username) = LOWER(?);", 'accounts', params=[target_user], chat_room=False)
@@ -5445,7 +5608,7 @@ def Recv(message, sid):
             password = data['password']
         except (KeyError, TypeError, AttributeError):
             return
-        
+
         if check_credentials(username, password) and is_admin(username):
             try:
                 user_id = find_account_id_or_password_or_gender(username, 'id')
@@ -5474,27 +5637,27 @@ def Recv(message, sid):
             action_type = data['action_type']
         except (KeyError, TypeError, AttributeError):
             return
-        
+
         if check_credentials(username, password) and is_admin(username):
             try:
                 if is_admin(target_user):
                     Server.send(str(['Admin Request Vote Result', {'status': 'error', 'message': 'Admins are not allowed to modify other admins.'}]), room=sid)
                     return
-                
+
                 user_res = db_sql("SELECT username FROM accounts WHERE LOWER(username) = LOWER(?);", 'accounts', params=[target_user], chat_room=False)
                 if not user_res:
                     Server.send(str(['Admin Request Vote Result', {'status': 'error', 'message': 'User not found.'}]), room=sid)
                     return
                 canonical_username = user_res[0][0]
-                
+
                 existing = db_sql("SELECT id FROM admin_requests WHERE target_user = ? AND action_type = ? AND resolved = 0;", 'reports_alerts', params=[canonical_username, action_type], chat_room=False)
                 if existing:
                     Server.send(str(['Admin Request Vote Result', {'status': 'error', 'message': f'A request to {action_type} this user is already pending.'}]), room=sid)
                     return
-                
-                db_sql("INSERT INTO admin_requests (requester, target_user, action_type, approvals, denials, resolved) VALUES (?, ?, ?, ?, '', 0);", 
+
+                db_sql("INSERT INTO admin_requests (requester, target_user, action_type, approvals, denials, resolved) VALUES (?, ?, ?, ?, '', 0);",
                        'reports_alerts', params=[username, canonical_username, action_type, username], chat_room=False)
-                
+
                 try:
                     add_unseen_admin_action('action-zone', except_admin=username)
                 except Exception as e:
@@ -5515,94 +5678,94 @@ def Recv(message, sid):
             vote = data['vote']
         except KeyError:
             return
-        
+
         if check_credentials(username, password) and is_admin(username):
             try:
                 req_res = db_sql("SELECT id, requester, target_user, action_type, approvals, denials FROM admin_requests WHERE id = ? AND resolved = 0;", 'reports_alerts', params=[request_id], chat_room=False)
                 if not req_res:
                     Server.send(str(['Admin Request Vote Result', {'status': 'error', 'message': 'Request not found or already resolved.'}]), room=sid)
                     return
-                
+
                 row = req_res[0]
                 req_id, requester, target_user, action_type, approvals_str, denials_str = row
-                
+
                 approvals = approvals_str.split(',') if approvals_str else []
                 approvals = [x for x in approvals if x]
                 denials = denials_str.split(',') if denials_str else []
                 denials = [x for x in denials if x]
-                
+
                 if username in approvals or username in denials:
                     Server.send(str(['Admin Request Vote Result', {'status': 'error', 'message': 'You have already voted on this request.'}]), room=sid)
                     return
-                
+
                 if vote == 'approve':
                     approvals.append(username)
                 else:
                     denials.append(username)
-                
+
                 new_approvals_str = ','.join(approvals)
                 new_denials_str = ','.join(denials)
-                
+
                 db_sql("UPDATE admin_requests SET approvals = ?, denials = ? WHERE id = ?;", 'reports_alerts', params=[new_approvals_str, new_denials_str, request_id], chat_room=False)
-                
+
                 threshold = 3 if action_type == 'delete' else 2
                 executed_message = None
-                
+
                 if vote == 'deny':
                     db_sql("UPDATE admin_requests SET resolved = 1 WHERE id = ?;", 'reports_alerts', params=[request_id], chat_room=False)
                     executed_message = f"Request to {action_type} {target_user} was denied and cancelled by {username}."
-                
+
                 elif len(approvals) >= threshold:
                     db_sql("UPDATE admin_requests SET resolved = 1 WHERE id = ?;", 'reports_alerts', params=[request_id], chat_room=False)
-                    
+
                     if action_type == 'freeze':
                         db_sql("UPDATE accounts SET frozen = 1 WHERE LOWER(username) = LOWER(?);", 'accounts', params=[target_user], chat_room=False)
-                        
+
                         if target_user in accounts_dict:
                             del accounts_dict[target_user]
                         for k in list(accounts_dict.keys()):
                             if k.lower() == target_user.lower():
                                 del accounts_dict[k]
-                        
+
                         target_id = find_account_id_or_password_or_gender(target_user, 'id')
                         for client_sid, state in list(sid_to_room_state.items()):
                             if state.get('user_id') == target_id:
                                 Server.send(str(['Account Freeze Status Changed', {'frozen': True}]), room=client_sid)
-                        
+
                         executed_message = f"Threshold met. Account {target_user} has been frozen."
-                        
+
                     elif action_type == 'unfreeze':
                         db_sql("UPDATE accounts SET frozen = 0 WHERE LOWER(username) = LOWER(?);", 'accounts', params=[target_user], chat_room=False)
-                        
+
                         if target_user in accounts_dict:
                             del accounts_dict[target_user]
                         for k in list(accounts_dict.keys()):
                             if k.lower() == target_user.lower():
                                 del accounts_dict[k]
-                        
+
                         target_id = find_account_id_or_password_or_gender(target_user, 'id')
                         for client_sid, state in list(sid_to_room_state.items()):
                             if state.get('user_id') == target_id:
                                 Server.send(str(['Account Freeze Status Changed', {'frozen': False}]), room=client_sid)
-                                
+
                         executed_message = f"Threshold met. Account {target_user} has been unfrozen."
-                        
+
                     elif action_type == 'delete':
                         db_sql("DELETE FROM accounts WHERE LOWER(username) = LOWER(?);", 'accounts', params=[target_user], chat_room=False)
-                        
+
                         if target_user in accounts_dict:
                             del accounts_dict[target_user]
                         for k in list(accounts_dict.keys()):
                             if k.lower() == target_user.lower():
                                 del accounts_dict[k]
-                                
+
                         target_id = find_account_id_or_password_or_gender(target_user, 'id')
                         for client_sid, state in list(sid_to_room_state.items()):
                             if state.get('user_id') == target_id:
                                 Server.send(str(['Account Deleted Notification', {}]), room=client_sid)
-                                
+
                         executed_message = f"Threshold met. Account {target_user} has been permanently deleted."
-                
+
                 broadcast_admin_requests()
                 Server.send(str(['Admin Request Vote Result', {'status': 'success', 'message': executed_message}]), room=sid)
             except Exception as e:

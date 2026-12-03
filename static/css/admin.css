@@ -362,7 +362,7 @@
     align-items: flex-start;
     gap: 14px;
   }
-  
+
   .alert-actions {
     margin-left: 0;
     width: 100%;
@@ -2325,3 +2325,288 @@ body {
   color: black;
 }
 
+
+/* ============================================ */
+/* Publish Tools Styling */
+/* ============================================ */
+
+.publish-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: var(--color-dark);
+  font-family: var(--font-body), sans-serif;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+/* Manual / Files mode toggle */
+.pub-mode-toggle {
+  display: flex;
+  gap: 10px;
+  padding: 6px;
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  width: fit-content;
+}
+
+.pub-mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--color-dark);
+  opacity: 0.6;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pub-mode-btn:hover {
+  opacity: 0.85;
+}
+
+.pub-mode-btn.active {
+  background: var(--color-dark);
+  color: var(--color-light);
+  opacity: 1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* Panels & fields */
+.pub-panel {
+  flex-direction: column;
+  gap: 22px;
+}
+
+.pub-field-grp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pub-field-label {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--color-dark);
+  opacity: 0.8;
+}
+
+/* Title input */
+.pub-title-input {
+  width: 100%;
+  padding: 12px 16px;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1.5px solid rgba(0, 0, 0, 0.15);
+  border-radius: 10px;
+  outline: none;
+  color: inherit;
+  transition: all 0.2s;
+}
+
+.pub-title-input:focus {
+  border-color: var(--color-dark);
+  background: #FFF;
+}
+
+/* Dropzones */
+.pub-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 26px 20px;
+  border: 2px dashed rgba(0, 0, 0, 0.2);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.pub-dropzone:hover,
+.pub-dropzone.dragover {
+  border-color: var(--color-dark);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.pub-dropzone.file-selected {
+  border-style: solid;
+  border-color: #27AE60;
+  background: rgba(46, 204, 113, 0.08);
+}
+
+.pub-dropzone i {
+  font-size: 1.6rem;
+  opacity: 0.7;
+}
+
+.pub-dropzone .dz-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  word-break: break-all;
+}
+
+.pub-dropzone .dz-hint {
+  font-size: 0.78rem;
+  opacity: 0.65;
+}
+
+/* Image preview */
+.pub-preview-wrap {
+  position: relative;
+  display: none;
+  margin-top: 10px;
+}
+
+.pub-preview-img {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1.5px solid rgba(0, 0, 0, 0.15);
+  display: block;
+}
+
+.pub-remove-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(192, 57, 43, 0.92);
+  color: #FFF;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.pub-remove-btn:hover {
+  background: var(--color-accent, #C0392B);
+  transform: scale(1.08);
+}
+
+/* Formatting toolbar */
+.pub-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1.5px solid rgba(0, 0, 0, 0.1);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+}
+
+.pub-tool-btn {
+  min-width: 34px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-dark);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.pub-tool-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+.pub-tool-btn:active {
+  transform: scale(0.95);
+}
+
+.pub-tool-btn.text-btn {
+  font-size: 0.78rem;
+}
+
+/* Editable content area */
+.pub-editor {
+  min-height: 260px;
+  max-height: 480px;
+  overflow-y: auto;
+  padding: 16px 18px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid rgba(0, 0, 0, 0.15);
+  border-radius: 0 0 10px 10px;
+  outline: none;
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: #000;
+  transition: border-color 0.2s;
+}
+
+.pub-editor:focus {
+  border-color: var(--color-dark);
+  background: #FFF;
+}
+
+.pub-editor:empty::before {
+  content: attr(data-placeholder);
+  color: rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.pub-editor h1 { font-size: 1.6rem; margin: 0.6em 0 0.4em; }
+.pub-editor h3 { font-size: 1.2rem; margin: 0.6em 0 0.4em; }
+.pub-editor ul, .pub-editor ol { padding-left: 1.6em; }
+.pub-editor a { color: #2980B9; }
+
+/* Publish footer */
+.pub-publish-footer {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  padding-top: 18px;
+}
+
+.pub-publish-btn {
+  width: auto;
+  padding: 12px 40px;
+  font-size: 0.95rem;
+}
+
+.pub-publish-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media screen and (max-width: 600px) {
+  .pub-mode-toggle {
+    width: 100%;
+  }
+
+  .pub-mode-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 10px 12px;
+  }
+}

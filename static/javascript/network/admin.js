@@ -33,6 +33,11 @@
         return fetch(`/admin/reports/resolve/${reportId}/`, { method: 'POST' }).then(res => res.json());
     }
 
+    // Publish a news article (multipart form: mode, title/body or html_file, cover)
+    function publishArticle(formData) {
+        return fetch('/admin/publish/', { method: 'POST', body: formData }).then(res => res.json());
+    }
+
     // --- Socket Emitters ---
     function emitGetTargetAdminData(targetUser) {
         cl.send(JSON.stringify(['Get Target Admin Data', {
@@ -105,7 +110,7 @@
     }
 
     function emitAddGif(giphyId, keywords) {
-        cl.send(JSON.stringify(['Add GIF', {    
+        cl.send(JSON.stringify(['Add GIF', {
             username: localStorage.getItem('username') || sessionStorage.getItem('username'),
             password: localStorage.getItem('password') || sessionStorage.getItem('password'),
             giphy_id: giphyId,
@@ -114,7 +119,7 @@
     }
 
     function emitGifSearch(query) {
-        cl.send(JSON.stringify(['GIF Search', { 
+        cl.send(JSON.stringify(['GIF Search', {
             username: localStorage.getItem('username') || sessionStorage.getItem('username'),
             password: localStorage.getItem('password') || sessionStorage.getItem('password'),
             query: query
@@ -195,6 +200,7 @@
         fetchReports,
         markReportAsRead,
         resolveReport,
+        publishArticle,
         emitGetTargetAdminData,
         emitDispatchCommand,
         emitGetAdminRequests,
