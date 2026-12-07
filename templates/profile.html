@@ -138,9 +138,9 @@
       <div class="profile-action-btn-wrap">
         {% if profile_username != username %}
           {% if is_friend %}
-          <button class="btn-soft friend-toggle-btn" id="friend-btn">Unfriend</button>
+          <button class="btn-soft friend-toggle-btn" id="friend-btn" data-profile-username="{{ profile_username }}">Unfriend</button>
           {% else %}
-          <button class="btn-soft friend-toggle-btn" id="friend-btn">Add Friend</button>
+          <button class="btn-soft friend-toggle-btn" id="friend-btn" data-profile-username="{{ profile_username }}">Add Friend</button>
           {% endif %}
         {% else %}
           <div class="friend-toggle-btn-placeholder" style="min-width: 160px; height: 1px;"></div>
@@ -382,6 +382,7 @@
 {% block scripts %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/static/javascript/tradchat.js" defer></script>
+<script src="/static/javascript/profile.js" defer></script>
 <script src="/static/javascript/socketio.js" defer></script>
 <script src="/static/javascript/jQuery.js" defer></script>
 {% endblock %}

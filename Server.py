@@ -2615,6 +2615,46 @@ def api_delete_feed_comment(comment_id):
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
 
+
+@app.route('/api/friends/toggle/', methods=['POST'])
+def api_toggle_friend():
+    try:
+        username = session.get('username')
+        password = session.get('password')
+        if not username or not check_credentials(username, password):
+            return {"status": "error", "message": "Unauthorized"}, 401
+
+        data = request.get_json(silent=True) or request.form or {}
+        friend_username = (data.get('friend_username') or '').strip()
+        friend_id = data.get('friend_id')
+        if friend_id is None and friend_username:
+            friend_id = find_account_id_or_password_or_gender(friend_username, 'id')
+
+        if not friend_id:
+            return {"status": "error", "message": "Target user not found"}, 404
+
+        curr_info = db_sql("SELECT id, friends FROM accounts WHERE LOWER(username) = LOWER(?);", 'accounts', params=[username], chat_room=False)
+        if not curr_info:
+            return {"status": "error", "message": "Account not found"}, 404
+
+        curr_id, friends_raw = curr_info[0][0], curr_info[0][1]
+        if int(friend_id) == int(curr_id):
+            return {"status": "error", "message": "Cannot add yourself as a friend"}, 400
+
+        friends_list = split(friends_raw)
+        fid_str = str(friend_id)
+        if fid_str in friends_list:
+            friends_list.remove(fid_str)
+            is_friend = False
+        else:
+            friends_list.append(fid_str)
+            is_friend = True
+
+        db_sql("UPDATE accounts SET friends = ? WHERE id = ?;", 'accounts', params=[join(friends_list), curr_id], chat_room=False)
+        return {"status": "success", "is_friend": is_friend, "friend_id": int(friend_id)}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+
 NEWS_CATEGORIES = {
     'announcements': {'key': 'announcements', 'badge': 'ANNOUNCEMENT', 'label': 'Announcements'},
     'community': {'key': 'community', 'badge': 'COMMUNITY', 'label': 'Community'},

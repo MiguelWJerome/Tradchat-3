@@ -5,7 +5,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python&logoColor=white)](https://python.org)
 [![Flask](https://img.shields.io/badge/Framework-Flask-black.svg?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
 [![Socket.IO](https://img.shields.io/badge/Real--Time-Flask--SocketIO-010101.svg?logo=socket.io&logoColor=white)](https://socket.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: Proprietary](https://img.shields.io/badge/License-All%20Rights%20Reserved-red.svg)](LICENSE)
 
 TradChat 3 is a full-stack real-time web application built with Python, Flask, Flask-SocketIO, SQLite, and vanilla JavaScript. I designed and maintained features for live messaging, room permissions, moderation, account controls, email notifications, and customizable themes. The project was deployed on Linux/Raspberry Pi and tested with a multi-user community.
 
@@ -122,4 +122,4 @@ Run init_clean_db.py to create local test accounts. Credentials are printed duri
 ---
 
 ## 📄 License
-This project is open-source under the [MIT License](LICENSE).
+This project is proprietary software — **All Rights Reserved** ([LICENSE](LICENSE)).
