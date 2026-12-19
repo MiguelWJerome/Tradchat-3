@@ -1,0 +1,16 @@
+Notes: IP Agreement & Company Structure
+========================================
+
+1. Company Formation Timeline
+-----------------------------
+- Form TradChat LLC before launch.
+- Form Aegis (parent company) after launch, with TradChat LLC structured under it (or transferable to Aegis as parent company).
+
+2. Collaborator IP Agreement Key Terms
+--------------------------------------
+- Full IP Assignment (Past & Current Work):
+  Collaborators sign over all past work and all current/future work created for TradChat / Aegis to TradChat LLC or any parent companies it has (such as Aegis).
+- Resume & Portfolio Rights:
+  Collaborators are explicitly permitted to showcase their work on their resume and portfolio, even though they do not own the intellectual property.
+- Parental / Guardian Co-Signature:
+  Because some collaborators may be minors, require their parents or legal guardians to co-sign the IP agreement.

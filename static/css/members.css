@@ -330,7 +330,7 @@
 /* ---- 4. MEMBER CARD DESIGN ---- */
 .member-card {
   position: relative;
-  background: color-mix(in srgb, var(--color-light) 40%, white);
+  background: var(--card-bg);
   border: 2px solid var(--color-dark);
   border-radius: 12px;
   overflow: hidden;

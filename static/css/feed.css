@@ -51,8 +51,8 @@ body {
 .feed-composer-card {
   width: 100%;
   max-width: 620px;
-  background: #ffffff;
-  border: 2px solid var(--color-border, #9E9589);
+  background: var(--card-bg);
+  border: 2px solid var(--border-subtle);
   border-radius: 12px;
   padding: 16px 20px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
@@ -88,15 +88,15 @@ body {
   padding: 8px 10px;
   font-family: var(--font-body);
   font-size: 0.96rem;
-  color: var(--color-dark);
-  background: #f8f7f4;
+  color: var(--text-ink);
+  background: var(--card-bg-strong);
   resize: none;
   outline: none;
   transition: background 0.15s, border-color 0.15s;
 }
 
 .composer-textarea:focus {
-  background: #ffffff;
+  background: var(--card-bg);
   border-color: var(--color-dark);
 }
 
@@ -230,8 +230,8 @@ body {
  * Post Card (Per Julianne's Wireframe)
  * ------------------------------------------------------------- */
 .feed-post-card {
-  background: #ffffff;
-  border: 2px solid var(--color-border, #ccc);
+  background: var(--card-bg);
+  border: 2px solid var(--border-subtle);
   border-radius: 12px;
   padding: 20px 22px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
@@ -341,7 +341,7 @@ body {
 .post-caption-wrap {
   font-size: 0.98rem;
   line-height: 1.52;
-  color: #222;
+  color: var(--text-ink);
   word-break: break-word;
 }
 
@@ -589,8 +589,9 @@ body {
  * ------------------------------------------------------------- */
 .feed-comments-panel {
   width: 420px;
-  background: #ffffff;
-  border: 2px solid var(--color-border, #9E9589);
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  border: 2px solid var(--border-subtle);
   border-radius: 12px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
   position: sticky;
@@ -691,8 +692,8 @@ body {
 }
 
 .comment-bubble {
-  background: #f8f6f0;
-  border: 1px solid var(--color-border, #d5cfc5);
+  background: var(--card-bg-strong);
+  border: 1px solid var(--border-subtle);
   border-radius: 10px;
   padding: 10px 12px;
   flex: 1;
@@ -713,7 +714,7 @@ body {
 
 .comment-text {
   font-size: 0.9rem;
-  color: #222;
+  color: var(--text-ink);
   line-height: 1.45;
   word-break: break-word;
 }
@@ -785,8 +786,8 @@ body {
 
 /* Sticky Bottom Comment Input Bar */
 .comments-input-bar {
-  background: #ffffff;
-  border-top: 1px solid rgba(0, 0, 0, 0.1);
+  background: transparent;
+  border-top: 1px solid var(--border-subtle);
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -829,12 +830,13 @@ body {
   font-size: 0.88rem;
   font-family: var(--font-body);
   outline: none;
-  background: #fbfaf8;
+  background: var(--card-bg-strong);
+  color: var(--text-ink);
 }
 
 .comments-input-field:focus {
   border-color: var(--color-dark);
-  background: #fff;
+  background: var(--card-bg);
 }
 
 .comments-send-btn {

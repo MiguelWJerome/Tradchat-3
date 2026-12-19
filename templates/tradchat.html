@@ -24,9 +24,17 @@
     
     <style>
     :root {
-      --color-light  : {{ color_light }};   
-      --color-medium : {{ color_medium }};   
-      --color-dark   : {{ color_dark }};   
+      --color-light  : {{ color_dark if dark_mode else color_light }};
+      --color-medium : {{ color_medium }};
+      --color-dark   : {{ color_light if dark_mode else color_dark }};
+      --body-bg      : {{ theme if (is_solid_color or (theme and theme.startswith('#'))) else "url(/static/themes/" ~ (theme or "default") ~ "/background.jpg) center/cover" }};
+
+      --card-alpha   : {{ card_alpha }};
+      --card-bg      : rgba(255, 255, 255, var(--card-alpha));
+      --card-bg-strong: rgba(255, 255, 255, min(1, calc(var(--card-alpha) + 0.08)));
+      --text-ink     : #1f2937;
+      --text-muted   : #6b7280;
+      --border-subtle: rgba(15, 23, 42, 0.14);
 
       --color-accent : #C0392B;   /* classic trading-floor red accent */
       --color-panel  : #DAD4CA;   /* warmer panel background */
@@ -45,12 +53,7 @@
     /* ---- Universal Reset ---- */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      {% if is_solid_color or (theme and theme.startswith('#')) %}
-      background: {{ theme }};
-      background-image: none;
-      {% else %}
-      background: url('/static/themes/{{ theme }}/background.jpg') center/cover;
-      {% endif %}
+      background: var(--body-bg);
       background-attachment: fixed;
       color: var(--color-dark);
       font-family: var(--font-body);
@@ -58,7 +61,7 @@
       position: relative;
     }
 
-    /* White overlay with 0.7 opacity */
+    /* Overlay over background image */
     body::before {
       content: "";
       position: fixed;
@@ -66,11 +69,7 @@
       left: 0;
       width: 100%;
       height: 100%;
-      {% if is_solid_color or (theme and theme.startswith('#')) %}
-      display: none;
-      {% else %}
       background: rgba(255, 255, 255, 0.3);
-      {% endif %}
       z-index: -1;
       pointer-events: none;
     }
@@ -108,39 +107,9 @@
       background: var(--color-dark);
       color: var(--color-light);
     }
-
-    {% if active_page == 'feed' %}
-    /* Exception specifically for Feed page: Fixed top navbar */
-    .navbar {
-      position: fixed !important;
-      top: 0 !important;
-      left: 0 !important;
-      width: 100% !important;
-      z-index: 9999 !important;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
-    }
-    .app-shell {
-      overflow: visible !important;
-    }
-    html {
-      overflow-x: hidden !important;
-      overflow-y: auto !important;
-      height: auto !important;
-    }
-    body {
-      overflow: visible !important;
-      overflow-x: visible !important;
-      overflow-y: visible !important;
-      height: auto !important;
-      min-height: 100vh !important;
-    }
-    .feed-page-wrapper {
-      margin-top: 80px !important;
-    }
-    {% endif %}
     </style>
 </head>
-<body data-app-name="{{ APP_NAME }}" data-instance-id="{{ INSTANCE_ID }}" data-upload-base="{{ UPLOAD_URL_PREFIX }}" data-avatar-base="{{ AVATAR_URL_PREFIX }}" data-pl-block-media="{{ 'true' if pl_block_media else 'false' }}">
+<body class="{% if dark_mode %}dark-mode{% endif %}{% if is_solid_color or (theme and theme.startswith('#')) %} solid-theme{% endif %}{% if active_page == 'feed' %} page-feed{% endif %}" data-app-name="{{ APP_NAME }}" data-instance-id="{{ INSTANCE_ID }}" data-upload-base="{{ UPLOAD_URL_PREFIX }}" data-avatar-base="{{ AVATAR_URL_PREFIX }}" data-pl-block-media="{{ 'true' if pl_block_media else 'false' }}">
   <div class="app-shell">
     <!-- NAV BAR -->
     {% block navbar %}

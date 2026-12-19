@@ -36,7 +36,8 @@ select:focus {
 
 body {
     font-family: var(--font-body);
-    background-color: var(--color-light);
+    background: var(--body-bg, var(--color-light));
+    background-attachment: fixed;
     color: var(--color-dark);
     margin: 0;
     height: 100vh;
@@ -597,4 +598,154 @@ img {
 .feed-author-name,
 .feed-empty-state {
     font-family: var(--font-body), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+}
+
+/* ====================================================
+   GLOBAL DARK MODE & CARD OPACITY THEME
+   ==================================================== */
+body.dark-mode {
+    --card-bg: rgba(18, 18, 22, var(--card-alpha));
+    --card-bg-strong: rgba(24, 24, 30, min(1, calc(var(--card-alpha) + 0.08)));
+    --text-ink: #f3f4f6;
+    --text-muted: #9ca3af;
+    --border-subtle: rgba(255, 255, 255, 0.16);
+    --color-panel: #1e2028;
+    --color-border: rgba(255, 255, 255, 0.2);
+    color: #f3f4f6;
+}
+
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode p,
+body.dark-mode label,
+body.dark-mode .settings-title,
+body.dark-mode .settings-section-title,
+body.dark-mode .other-setting-title,
+body.dark-mode .other-setting-desc,
+body.dark-mode .news-card__title,
+body.dark-mode .news-featured__title,
+body.dark-mode .news-article-body,
+body.dark-mode .policy-title,
+body.dark-mode .policy-body,
+body.dark-mode .feed-content,
+body.dark-mode .feed-author-name,
+body.dark-mode .members-detail-name,
+body.dark-mode .profile-name {
+    color: #f3f4f6;
+}
+
+body.dark-mode .settings-tab,
+body.dark-mode .news-tab,
+body.dark-mode .admin-nav-btn,
+body.dark-mode .btn-outline {
+    background-color: rgba(30, 32, 40, 0.85);
+    color: #f3f4f6;
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+body.dark-mode .settings-tab.active,
+body.dark-mode .news-tab.active,
+body.dark-mode .admin-nav-btn.active {
+    background-color: var(--color-main);
+    color: #ffffff;
+    border-color: var(--color-main);
+}
+
+body.dark-mode input[type="text"],
+body.dark-mode input[type="password"],
+body.dark-mode input[type="email"],
+body.dark-mode input[type="number"],
+body.dark-mode input[type="search"],
+body.dark-mode select,
+body.dark-mode textarea,
+body.dark-mode .tc-cu-input,
+body.dark-mode .tc-cu-results-list {
+    background-color: #18181f;
+    color: #f3f4f6;
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+body.dark-mode .tc-cu-modal,
+body.dark-mode .modal-content,
+body.dark-mode .tc-modal-content,
+body.dark-mode .dropdown-menu {
+    background-color: #14151a;
+    color: #f3f4f6;
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+body.dark-mode .tc-cu-result-row {
+    border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+body.dark-mode .tc-cu-result-row.selected {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+body.dark-mode .other-setting-card {
+    background: rgba(24, 26, 32, 0.8);
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+body.dark-mode .navbar-alert-dot {
+    border-color: #111827;
+}
+
+body.solid-theme::before {
+    display: none;
+}
+
+body.dark-mode::before {
+    background: rgba(0, 0, 0, 0.35);
+}
+
+/* Exception specifically for Feed page: Fixed top navbar */
+html:has(body.page-feed) {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    height: auto !important;
+}
+
+body.page-feed {
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    height: auto !important;
+    min-height: 100vh !important;
+}
+
+body.page-feed .navbar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    z-index: 9999 !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
+}
+
+body.page-feed .app-shell {
+    overflow: visible !important;
+}
+
+body.page-feed .feed-page-wrapper {
+    margin-top: 80px !important;
+}
+
+body.dark-mode .profile-main {
+    background: rgba(18, 18, 24, 0.45);
+}
+
+body.dark-mode .profile-content {
+    background: rgba(18, 18, 24, 0.3);
+}
+
+body.dark-mode .navbar .btn-bubbly {
+    color: #f3f4f6;
+}
+
+body.dark-mode .comments-empty-state,
+body.dark-mode .comments-panel-body p {
+    color: var(--text-muted);
 }

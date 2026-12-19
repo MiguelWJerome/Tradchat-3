@@ -821,6 +821,32 @@ def sio_room_key(room_id):
         return room_str
     return f"{prefix}{room_str}"
 
+def _get_user_appearance(username):
+    """Return (card_opacity: 0-100, card_alpha: 0.0-1.0, dark_mode: bool) for a user."""
+    card_opacity = 85
+    dark_mode = False
+    if username:
+        row = db_sql(
+            "SELECT card_opacity, dark_mode, gender FROM accounts WHERE LOWER(username) = LOWER(?);",
+            'accounts',
+            params=[username],
+            chat_room=False
+        )
+        if row and row[0]:
+            raw_opacity, raw_dark, gender = row[0]
+            if raw_opacity is not None:
+                try:
+                    card_opacity = max(0, min(100, int(raw_opacity)))
+                except (ValueError, TypeError):
+                    card_opacity = 85
+            if raw_dark is not None:
+                dark_mode = bool(raw_dark)
+            else:
+                dark_mode = (str(gender or '').strip().lower() == 'male')
+    card_alpha = round(max(0.0, min(1.0, card_opacity / 100.0)), 2)
+    return card_opacity, card_alpha, dark_mode
+
+
 @app.context_processor
 def inject_admin_status():
     username = session.get('username')
@@ -837,10 +863,14 @@ def inject_admin_status():
         pl_res = db_sql("SELECT pl_block_media FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
         if pl_res and pl_res[0] and bool(pl_res[0][0]):
             pl_block_media = True
+    card_opacity, card_alpha, dark_mode = _get_user_appearance(username)
     return dict(
         is_admin_user=is_admin_user,
         has_unseen_actions=has_unseen_actions,
         pl_block_media=pl_block_media,
+        card_opacity=card_opacity,
+        card_alpha=card_alpha,
+        dark_mode=dark_mode,
         APP_NAME=config.APP_NAME,
         INSTANCE_ID=config.INSTANCE_ID,
         CONTACT_EMAIL=config.CONTACT_EMAIL,
@@ -1016,7 +1046,9 @@ try:
             'country': "TEXT DEFAULT 'United States'",
             'last_seen': "TEXT DEFAULT 'Never'",
             'last_login_date': "TEXT DEFAULT ''",
-            'is_solid_color': 'BOOLEAN DEFAULT 0'
+            'is_solid_color': 'BOOLEAN DEFAULT 0',
+            'card_opacity': 'INTEGER DEFAULT 85',
+            'dark_mode': 'INTEGER DEFAULT NULL'
         }
         for col, definition in new_cols.items():
             if col not in columns:
@@ -2652,6 +2684,47 @@ def api_toggle_friend():
 
         db_sql("UPDATE accounts SET friends = ? WHERE id = ?;", 'accounts', params=[join(friends_list), curr_id], chat_room=False)
         return {"status": "success", "is_friend": is_friend, "friend_id": int(friend_id)}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+
+
+@app.route('/api/settings/appearance/', methods=['POST'])
+def api_update_settings_appearance():
+    try:
+        username = session.get('username')
+        password = session.get('password')
+        if not username or not check_credentials(username, password):
+            return {"status": "error", "message": "Unauthorized"}, 401
+
+        data = request.get_json(silent=True) or request.form or {}
+        curr_opacity, _, curr_dark = _get_user_appearance(username)
+
+        if 'card_opacity' in data and data['card_opacity'] is not None:
+            try:
+                curr_opacity = max(0, min(100, int(data['card_opacity'])))
+            except (ValueError, TypeError):
+                return {"status": "error", "message": "card_opacity must be an integer 0-100"}, 400
+
+        if 'dark_mode' in data and data['dark_mode'] is not None:
+            raw_dm = data['dark_mode']
+            if isinstance(raw_dm, bool):
+                curr_dark = raw_dm
+            else:
+                curr_dark = str(raw_dm).strip().lower() in ('1', 'true', 'yes', 'on')
+
+        db_sql(
+            "UPDATE accounts SET card_opacity = ?, dark_mode = ? WHERE LOWER(username) = LOWER(?);",
+            'accounts',
+            params=[curr_opacity, 1 if curr_dark else 0, username],
+            chat_room=False
+        )
+        card_alpha = round(max(0.0, min(1.0, curr_opacity / 100.0)), 2)
+        return {
+            "status": "success",
+            "card_opacity": curr_opacity,
+            "card_alpha": card_alpha,
+            "dark_mode": curr_dark
+        }
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
 

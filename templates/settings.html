@@ -8,7 +8,17 @@
 {% endblock %}
 
 {% block content %}
-<main class="settings-main">
+<main class="settings-main" id="settings-main"
+  data-initial-username="{{ username }}"
+  data-initial-password="{{ password }}"
+  data-initial-first-name="{{ first_name }}"
+  data-initial-last-name="{{ last_name }}"
+  data-initial-location="{{ location }}"
+  data-initial-show-location="{{ show_location }}"
+  data-initial-email="{{ email }}"
+  data-initial-dob="{{ dob }}"
+  data-initial-theme="{{ theme }}"
+  data-initial-is-solid="{{ 'true' if is_solid_color else 'false' }}">
   <div class="settings-card">
     <!-- Sidebar -->
     <div class="settings-sidebar">
@@ -28,13 +38,9 @@
           <div class="tab-icon-wrap"><i class="fa-solid fa-palette"></i></div>
           <span class="tab-label">Theme</span>
         </li>
-        <li class="tab-item" data-tab="home-page">
-          <div class="tab-icon-wrap"><i class="fa-solid fa-house"></i></div>
-          <span class="tab-label">Home Page</span>
-        </li>
-        <li class="tab-item" data-tab="etc">
-          <div class="tab-icon-wrap"><i class="fa-solid fa-face-smile"></i></div>
-          <span class="tab-label">Etc.</span>
+        <li class="tab-item" data-tab="other">
+          <div class="tab-icon-wrap"><i class="fa-solid fa-sliders"></i></div>
+          <span class="tab-label">Other</span>
         </li>
       </ul>
     </div>
@@ -184,13 +190,46 @@
           <!-- Directory themes injected by Javascript -->
         </div>
       </div>
-      <div class="tab-pane" id="pane-home-page">
-        <h2>Home Page</h2>
-        <p class="placeholder-text">Content for Home Page will go here.</p>
-      </div>
-      <div class="tab-pane" id="pane-etc">
-        <h2>Etc.</h2>
-        <p class="placeholder-text">Other content will go here.</p>
+      <div class="tab-pane" id="pane-other"
+           data-base-color-light="{{ color_light }}"
+           data-base-color-dark="{{ color_dark }}">
+        <div class="other-settings-wrap">
+          <div class="other-settings-header">
+            <h2>Other Settings</h2>
+            <p class="other-settings-subtitle">Customize card opacity and light/dark appearance across the entire site.</p>
+          </div>
+
+          <div class="other-setting-card">
+            <div class="other-setting-info">
+              <div class="other-setting-title-row">
+                <h3>Card Opacity</h3>
+                <span class="opacity-badge" id="card-opacity-value">{{ card_opacity }}%</span>
+              </div>
+              <p class="other-setting-desc">Controls how solid or see-through cards appear over your background (0% = transparent, 100% = solid).</p>
+            </div>
+            <div class="opacity-slider-row">
+              <span class="opacity-bound">0%</span>
+              <input type="range" id="card-opacity-slider" class="opacity-range-input" min="0" max="100" value="{{ card_opacity }}" />
+              <span class="opacity-bound">100%</span>
+            </div>
+          </div>
+
+          <div class="other-setting-card other-setting-row">
+            <div class="other-setting-info">
+              <h3>Dark Mode</h3>
+              <p class="other-setting-desc">Switches white and black surfaces, text, and outlines, and swaps your theme's dark and light colors.</p>
+            </div>
+            <div class="appearance-toggle-group">
+              <span class="appearance-mode-text" id="dark-mode-label">{{ 'Dark Mode' if dark_mode else 'Light Mode' }}</span>
+              <label class="appearance-switch" aria-label="Toggle Dark Mode">
+                <input type="checkbox" id="dark-mode-toggle" {% if dark_mode %}checked{% endif %} />
+                <span class="appearance-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="other-save-status" id="other-save-status"></div>
+        </div>
       </div>
 
     </div>
@@ -321,21 +360,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-  // Expose initial values for cancel button logic
-  const initialProfileData = {
-    username: "{{ username }}",
-    password: "{{ password }}",
-    first_name: "{{ first_name }}",
-    last_name: "{{ last_name }}",
-    location: "{{ location }}",
-    show_location: eval("{{ show_location }}"),
-    email: "{{ email }}",
-    dob: "{{ dob }}",
-    currentTheme: "{{ theme }}",
-    isSolidColor: {{ 'true' if is_solid_color else 'false' }}
-  };
-</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
 <script src="/static/javascript/tradchat.js" defer></script>
 <script src="/static/javascript/socketio.js" defer></script>

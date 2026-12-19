@@ -15,10 +15,10 @@
 
 .policy-card {
   /* Matching home page translucent frosted-glass aesthetic */
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--card-bg);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  border: 1.5px solid var(--border-subtle);
   border-radius: 26px;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04);
   width: 100%;

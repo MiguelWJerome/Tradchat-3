@@ -263,11 +263,33 @@ Add Sign-Up Page
 Revamp Welcome Page
 Set up event system
 get gif database full
+- emtional gifs (to display emotino like anger annoyance, happy funncy)
+-hello goodbye
+-67
+-lotr
+-Good mornign!
+-hello chat
+
+
 About Us Page
 In the future group pages in the navbar
-Finishing Settings Page
-Have Tradchat 2 games work on Tradchat 3
+
 HAVE A BUG REPORT STATION (there will be tons of bugs, users need a page to report them)
+
+
+
+Tuplip field
+Glacier
+Consectation
+LOTR
+Medieavl Knight
+Lanscape
+Clouds
+Snowy Moutain
+Outer Space Galaxy
+Coding
+Chrismas!
+HTTYD
 
 
 Minor To-Dos:
@@ -295,6 +317,7 @@ RELEASE TRADCHAT
 
 POST RELEASE: 
 
+Have Tradchat 2 games work on Tradchat 3
 MAKE IT ALL PHONE AND MOBILE COMPATIBLE
 make feature suggestion page
 make a feature approval page (from the suggestions)

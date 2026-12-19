@@ -1,3 +1,20 @@
+// Hydrate initialProfileData from data-* attributes on #settings-main
+const __settingsMainEl = document.getElementById('settings-main');
+const __ds = __settingsMainEl ? __settingsMainEl.dataset : {};
+const initialProfileData = {
+  username: __ds.initialUsername || '',
+  password: __ds.initialPassword || '',
+  first_name: __ds.initialFirstName || '',
+  last_name: __ds.initialLastName || '',
+  location: __ds.initialLocation || '',
+  show_location: __ds.initialShowLocation === '1' || __ds.initialShowLocation === 'true' || __ds.initialShowLocation === 'True',
+  email: __ds.initialEmail || '',
+  dob: __ds.initialDob || '',
+  currentTheme: __ds.initialTheme || '',
+  isSolidColor: __ds.initialIsSolid === 'true'
+};
+window.initialProfileData = initialProfileData;
+
 document.addEventListener('DOMContentLoaded', () => {
   // Tab switching logic
   const tabItems = document.querySelectorAll('.tab-item');
@@ -1028,6 +1045,72 @@ window.togglePostsDot = function(show) {
       }
     }
   };
+
+  // --- Other Tab: Card Opacity & Dark Mode ---
+  document.addEventListener('DOMContentLoaded', () => {
+    const paneOther = document.getElementById('pane-other');
+    const opacitySlider = document.getElementById('card-opacity-slider');
+    const opacityBadge = document.getElementById('card-opacity-value');
+    const darkToggle = document.getElementById('dark-mode-toggle');
+    const darkLabel = document.getElementById('dark-mode-label');
+    const statusEl = document.getElementById('other-save-status');
+
+    let statusTimer = null;
+    const showStatus = (msg, isErr = false) => {
+      if (!statusEl) return;
+      statusEl.textContent = msg;
+      statusEl.style.color = isErr ? '#dc2626' : 'var(--color-dark)';
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(() => { statusEl.textContent = ''; }, 2400);
+    };
+
+    const saveAppearance = async (payload) => {
+      try {
+        const res = await fetch('/api/settings/appearance/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          showStatus('Saved!');
+        } else {
+          showStatus(data.message || 'Could not save setting.', true);
+        }
+      } catch (err) {
+        showStatus('Network error saving setting.', true);
+      }
+    };
+
+    if (opacitySlider) {
+      opacitySlider.addEventListener('input', () => {
+        const val = parseInt(opacitySlider.value, 10);
+        if (opacityBadge) opacityBadge.textContent = val + '%';
+        document.documentElement.style.setProperty('--card-alpha', (val / 100).toFixed(2));
+      });
+      opacitySlider.addEventListener('change', () => {
+        const val = parseInt(opacitySlider.value, 10);
+        saveAppearance({ card_opacity: val });
+      });
+    }
+
+    if (darkToggle) {
+      darkToggle.addEventListener('change', () => {
+        const isDark = darkToggle.checked;
+        document.body.classList.toggle('dark-mode', isDark);
+        if (darkLabel) darkLabel.textContent = isDark ? 'Dark Mode' : 'Light Mode';
+        if (paneOther) {
+          const baseLight = paneOther.getAttribute('data-base-color-light');
+          const baseDark = paneOther.getAttribute('data-base-color-dark');
+          if (baseLight && baseDark) {
+            document.documentElement.style.setProperty('--color-light', isDark ? baseDark : baseLight);
+            document.documentElement.style.setProperty('--color-dark', isDark ? baseLight : baseDark);
+          }
+        }
+        saveAppearance({ dark_mode: isDark });
+      });
+    }
+  });
 })();
 
 

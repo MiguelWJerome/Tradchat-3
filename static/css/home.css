@@ -172,7 +172,8 @@
   flex-shrink: 0;
   /* Prevents the sidebar from getting squashed */
   min-width: 180px;
-  background: rgba(218, 212, 202, 0.85);
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
   border-radius: 20px;
   /* rounded corners */
   overflow: hidden;
@@ -456,7 +457,8 @@
   min-height: 0;
   /* Ensures the message feed stays contained */
   overflow: hidden;
-  background: rgba(232, 228, 220, 0.85);
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
   position: relative;
   /* anchor for emoji picker */
   border-radius: 12px;

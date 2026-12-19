@@ -18,7 +18,7 @@
     width: 350px;
     min-width: 320px;
     flex-shrink: 0;
-    background: rgba(218, 212, 202, 0.85); /* var(--color-panel) overlay */
+    background: var(--card-bg);
     border-right: 2px solid var(--color-dark);
     padding: 35px 25px;
     display: flex;
@@ -114,7 +114,7 @@
     font-size: 14px;
     border: 2px solid var(--color-dark);
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.4);
+    background: var(--card-bg-strong);
     color: var(--color-dark);
     cursor: pointer;
     transition: all 0.2s ease;
@@ -149,7 +149,7 @@
 
 /* Base Card Styling */
 .profile-card {
-    background: rgba(255, 255, 255, 0.7);
+    background: var(--card-bg);
     border: 2px solid var(--color-dark);
     border-radius: 8px;
     padding: 20px;
@@ -161,7 +161,7 @@
 .profile-card-title {
     font-family: var(--font-body);
     font-size: 14px;
-    color: #666;
+    color: var(--text-muted);
     margin-bottom: 12px;
     font-weight: 600;
 }
@@ -299,20 +299,20 @@
 
 .see-more-btn {
     width: 100%;
-    background: #E5E5E5;
-    border: 1px solid #CCC;
+    background: var(--card-bg-strong);
+    border: 1px solid var(--border-subtle);
     padding: 8px;
     text-align: center;
     font-weight: 600;
-    color: #555;
+    color: var(--text-ink);
     border-radius: 4px;
     cursor: pointer;
     font-size: 13px;
-    transition: background 0.2s;
+    transition: background 0.2s, opacity 0.2s;
 }
 
 .see-more-btn:hover {
-    background: #D5D5D5;
+    opacity: 0.85;
 }
 
 /* Bottom elements */

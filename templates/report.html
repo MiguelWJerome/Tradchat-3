@@ -13,7 +13,8 @@
   }
 
   .report-card {
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--card-bg);
+    backdrop-filter: blur(12px);
     border: 3px solid var(--color-dark);
     border-radius: 12px;
     box-shadow: 6px 6px 0 var(--color-dark);
@@ -40,7 +41,7 @@
 
   .report-description {
     font-size: 0.95rem;
-    color: #444;
+    color: var(--text-ink);
     line-height: 1.5;
     margin-bottom: 20px;
   }
@@ -77,12 +78,13 @@
     resize: vertical;
     outline: none;
     transition: box-shadow 0.2s ease;
-    background: #fafaf8;
+    background: var(--card-bg-strong);
+    color: var(--text-ink);
   }
 
   .report-textarea:focus {
     box-shadow: 0 0 0 3px rgba(126, 8, 8, 0.15);
-    background: #fff;
+    background: var(--card-bg);
   }
 
   .submit-report-btn {
