@@ -1,0 +1,96 @@
+{% extends "tradchat.html" %}
+
+{% block title %}{{ APP_NAME }} — About{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/about.css">
+{% endblock %}
+
+{% block content %}
+<main class="about-page">
+  <section class="about-panel" aria-labelledby="about-heading">
+    <div class="about-introduction">
+      <div class="wireframe-placeholder about-image-placeholder" aria-label="About image placeholder">
+        <span></span>
+        <span></span>
+      </div>
+
+      <div class="about-copy">
+        <h1 id="about-heading">About us</h1>
+        <p><strong>Friends, Catholic community for young people — this is just placeholder text.</strong></p>
+        <p>
+          Add the final community introduction here. This area can include details about the
+          community and what members can expect.
+        </p>
+        <p>Special thanks to the people who helped with this project.</p>
+      </div>
+    </div>
+
+    <h2 class="team-heading">Meet the Team!</h2>
+
+    <div class="team-grid">
+      <article class="team-card team-card-featured">
+        <div class="wireframe-placeholder featured-placeholder" aria-label="Michael portrait placeholder">
+          <span></span>
+          <span></span>
+        </div>
+        <div class="featured-copy">
+          <h3>Michael</h3>
+          <p class="team-role">CEO/Founder/Coder etc.</p>
+          <p>This is a spot for a short blurb about Michael. Add a brief description of his role and contribution to the community.</p>
+        </div>
+      </article>
+
+      <article class="team-card">
+        <div class="wireframe-placeholder portrait-placeholder" aria-label="Edmund portrait placeholder">
+          <span></span>
+          <span></span>
+        </div>
+        <h3>Edmund</h3>
+        <p class="team-role">Coder</p>
+        <p>These are words that can convey a message through a name.</p>
+      </article>
+
+      <article class="team-card">
+        <div class="wireframe-placeholder portrait-placeholder" aria-label="Benjamin portrait placeholder">
+          <span></span>
+          <span></span>
+        </div>
+        <h3>Benjamin</h3>
+        <p class="team-role">Coder</p>
+        <p>These are words that can convey a message through a name.</p>
+      </article>
+
+      <article class="team-card">
+        <div class="wireframe-placeholder portrait-placeholder" aria-label="Julianne portrait placeholder">
+          <span></span>
+          <span></span>
+        </div>
+        <h3>Julianne</h3>
+        <p class="team-role">Designer</p>
+        <p>These are words that can convey a message through a name.</p>
+      </article>
+
+      <article class="team-card">
+        <div class="wireframe-placeholder portrait-placeholder" aria-label="Seamus portrait placeholder">
+          <span></span>
+          <span></span>
+        </div>
+        <h3>Seamus</h3>
+        <p class="team-role">Designer</p>
+        <p>These are words that can convey a message through a name.</p>
+      </article>
+
+      <article class="team-card">
+        <div class="wireframe-placeholder portrait-placeholder" aria-label="Veronica portrait placeholder">
+          <span></span>
+          <span></span>
+        </div>
+        <h3>Veronica</h3>
+        <p class="team-role">Designer</p>
+        <p>These are words that can convey a message through a name.</p>
+      </article>
+    </div>
+  </section>
+</main>
+{% endblock %}
