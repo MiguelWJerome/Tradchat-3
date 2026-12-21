@@ -2,15 +2,7 @@
   min-height: calc(100vh - 80px);
   padding: 34px 24px 48px;
   box-sizing: border-box;
-  background:
-    repeating-linear-gradient(
-      0deg,
-      rgba(44, 36, 22, 0.018) 0,
-      rgba(44, 36, 22, 0.018) 1px,
-      transparent 1px,
-      transparent 3px
-    ),
-    linear-gradient(180deg, #ddd9d3 0%, #c9c4bd 100%);
+  background: transparent;
   color: var(--color-dark);
   font-family: var(--font-body);
 }
@@ -20,7 +12,6 @@ body.about-scroll-page {
   min-height: 100vh;
   overflow-x: hidden !important;
   overflow-y: auto !important;
-  background: #f5f0e8;
 }
 
 body.about-scroll-page .app-shell {
