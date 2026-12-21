@@ -34,15 +34,6 @@ function recv(message) {
             Alert('Wrong Password')
         }
     }
-    else if (msg[0] === 'Create Account Results') {
-        hideLoadingOverlay()
-        if (msg[2] === 'Success') {
-            closeLoginModal()
-        }
-        else if (msg[2] === 'Username Exists') {
-            Alert('Username already exists')
-        }
-    }
 }
 
 function loginPressed() {
@@ -65,43 +56,5 @@ function loginPressed() {
     password.value = '';
     showLoadingOverlay()
 }
-
-function signUpPressed() {
-    let username = document.getElementById('signup-username-input');
-    let password = document.getElementById('signup-password-input');
-    let firstName = document.getElementById('firstname-input');
-    let lastName = document.getElementById('lastname-input');
-    let email = document.getElementById('signup-email-input');
-    let dob = document.getElementById('dob-input');
-    let gender = document.querySelector('input[name="gender"]:checked')?.value || '';
-    
-    // Check if all fields are filled AND check if gender is valid
-    if (username.value === '' || password.value === '' || firstName.value === '' || lastName.value === '' || email.value === '' || dob.value === '' || gender === '' || (gender !== 'male' && gender !== 'female')) {
-        // Trigger form validation by using reportValidity on any required field
-        let signupForm = document.getElementById('signup-submit');
-        signupForm.click();
-        return; // Don't send Socket.IO data if validation fails
-    }
-    
-    // Send signup data to server
-    cl.send(JSON.stringify(['Create Account', {
-        username: username.value,
-        password: password.value,
-        first_name: firstName.value,
-        last_name: lastName.value,
-        email: email.value,
-        dob: dob.value,
-        gender: gender
-    }]));
-    closeSignupModal()
-    username.value = ''
-    password.value = ''
-    firstName.value = ''
-    lastName.value = ''
-    email.value = ''
-    dob.value = ''
-    showLoadingOverlay()
-}
-
 
 cl.on('message', recv)

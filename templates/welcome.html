@@ -3,35 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{{ APP_NAME }} – The Future of Safe Social Media</title>
+  <title>{{ APP_NAME }}</title>
 
-  <!-- Favicon for browser tab -->
   <link rel="icon" type="image/x-icon" href="/static/logo.png">
 
-  <!-- Link to our external stylesheet. All visual styling lives in tradchat.css -->
   <link rel="stylesheet" href="/static/css/tradchat.css" />
   <link rel="stylesheet" href="/static/css/welcome.css" />
 
-  <!-- Google Fonts: 'Playfair Display' for headings, 'Source Sans 3' for body text -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link
     href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@400;600&display=swap"
     rel="stylesheet"
   />
 
-  <!-- Local JavaScript files - tradchat.js first, then network, then looks -->
   <script src="/static/javascript/tradchat.js"></script>
   <script src="/static/javascript/socketio.js"></script>
   <script src="/static/javascript/jquery.js"></script>
   <script src="/static/javascript/network/welcome.js"></script>
   <script src="/static/javascript/looks/welcome.js"></script>
 </head>
-<body>
+<body data-app-name="{{ APP_NAME }}" data-instance-id="{{ INSTANCE_ID }}" data-upload-base="{{ UPLOAD_URL_PREFIX }}" data-avatar-base="{{ AVATAR_URL_PREFIX }}">
 
-  <!-- =============================================
-       LOADING OVERLAY - Prevents user action while waiting for server response
-       80% dark overlay that covers entire screen
-  ============================================= -->
   <div id="loading-overlay" class="loading-overlay" style="display: none;">
     <div class="loading-overlay-content">
       <div class="loading-spinner"></div>
@@ -46,7 +38,7 @@
        When dismissed, it fades away and reveals
        the home page underneath.
   ============================================= -->
-  <div id="login-modal-overlay" class="login-modal-overlay">
+  <div id="login-modal-overlay" class="login-modal-overlay login-modal-overlay-hidden" style="display: none;">
 
     <!-- The white card in the center of the overlay -->
     <div class="login-modal-card">
@@ -115,235 +107,34 @@
 
   </div><!-- end #login-modal-overlay -->
 
+  <div id="home-page" class="home-page">
 
-  <!-- =============================================
-       THE SIGNUP MODAL OVERLAY
-       Hidden by default, can be shown via JavaScript
-       ============================================= -->
-  <div id="signup-modal-overlay" class="signup-modal-overlay" style="display: none;">
-
-    <!-- The white card in the center of the overlay -->
-    <div class="signup-modal-card">
-
-      <!-- X button to close modal -->
-      <button class="signup-modal-close-x" onclick="closeSignupModal()">×</button>
-
-      <!-- Logo at the top of the card -->
-      <img class="signup-modal-logo-img" src="/static/logo.png" alt="{{ APP_NAME }} Logo" width="80" height="80">
-
-      <!-- The heading inside the modal -->
-      <h2 class="signup-modal-heading">We are Glad You are Here!</h2>
-
-      <form>
-        <!-- First row: First Name and Last Name -->
-        <div class="signup-modal-row">
-          <div class="signup-modal-field-group">
-            <label class="signup-modal-label" for="firstname-input">First Name</label>
-            <input
-              type="text"
-              id="firstname-input"
-              class="signup-modal-input"
-              placeholder="First Name"
-              required
-            />
-          </div>
-          <div class="signup-modal-field-group">
-            <label class="signup-modal-label" for="lastname-input">Last Name</label>
-            <input
-              type="text"
-              id="lastname-input"
-              class="signup-modal-input"
-              placeholder="Last Name"
-              required
-            />
-          </div>
-
-        </div>
-
-        <!-- Second row: Email and Date of Birth -->
-        <div class="signup-modal-row">
-          <div class="signup-modal-field-group">
-            <label class="signup-modal-label" for="signup-email-input">Email</label>
-            <input
-              type="email"
-              id="signup-email-input"
-              class="signup-modal-input"
-              placeholder="Email"
-              required
-            />
-          </div>
-          <div class="signup-modal-field-group">
-            <label class="signup-modal-label" for="dob-input">Date of Birth</label>
-            <input
-              type="date"
-              id="dob-input"
-              class="signup-modal-input"
-              required
-            />
-          </div>
-        </div>
-
-        <!-- Full width: Username -->
-        <div class="signup-modal-field-group signup-modal-full-width">
-          <label class="signup-modal-label" for="signup-username-input">Username</label>
-          <input
-            type="text"
-            id="signup-username-input"
-            class="signup-modal-input"
-            placeholder="Username"
-            required
-          />
-        </div>
-
-        <!-- Full width: Password -->
-        <div class="signup-modal-field-group signup-modal-full-width">
-          <label class="signup-modal-label" for="signup-password-input">Password</label>
-          <div class="signup-modal-password-wrapper">
-            <input
-              type="password"
-              id="signup-password-input"
-              class="signup-modal-input"
-              placeholder="password"
-              required
-            />
-            <button type="button" class="signup-modal-password-toggle" onclick="togglePasswordVisibility('signup-password-input', this)">
-              👁
-            </button>
-          </div>
-        </div>
-
-        <!-- Gender selection -->
-        <div class="signup-modal-field-group signup-modal-full-width">
-          <label class="signup-modal-label">Gender</label>
-          <div class="signup-modal-gender-group">
-            <label class="signup-modal-radio-label">
-              <input type="radio" name="gender" value="male" class="signup-modal-radio" required>
-              <span class="signup-modal-radio-text">Male</span>
-            </label>
-            <label class="signup-modal-radio-label">
-              <input type="radio" name="gender" value="female" class="signup-modal-radio" required>
-              <span class="signup-modal-radio-text">Female</span>
-            </label>
-          </div>
-        </div>
-        <input type="submit" style="display: none;" id="signup-submit">
-      </form>
-
-      <!-- The main Submit button -->
-      <button
-        class="signup-modal-submit-button"
-        onclick="signUpPressed()"
-      >
-        Sign Up
-      </button>
-
-    </div><!-- end .signup-modal-card -->
-
-  </div><!-- end #signup-modal-overlay -->
-
-
-  <!-- =============================================
-       THE HOME PAGE
-       This is the main content of the site.
-       It starts blurred/dimmed while the modal
-       is open, then fades in when modal closes.
-  ============================================= -->
-  <div id="home-page" class="home-page home-page-blurred">
-
-    <!-- ---- NAVIGATION BAR ---- -->
-    <!-- The top bar that appears on every page -->
     <nav class="navbar">
-
-      <!-- Left side: Logo + brand name -->
       <div class="navbar-brand">
-        <!-- Logo image -->
-        <img class="navbar-logo-img" src="/static/logo.png" alt="{{ APP_NAME }} Logo" width="38" height="38">
+        <img class="navbar-logo-img" src="/static/logo.png" alt="{{ APP_NAME }} Logo" width="40" height="40">
         <span class="navbar-brand-name">{{ APP_NAME }}</span>
       </div>
 
-      <!-- Right side: Log In and Sign Up buttons -->
       <div class="navbar-button-group">
-        <!-- .btn-sharp gives a crisp, no-rounded-corners look -->
-        <button class="btn-sharp navbar-login-button" onclick="openLoginModal()">
-          Log In
-        </button>
-        <!-- .btn-bubbly gives a pill/bubble shape -->
-        <button class="btn-bubbly navbar-signup-button" onclick="openSignupModal()">
-          Sign Up
-        </button>
+        <button type="button" class="navbar-login-button" onclick="openLoginModal()">Log in</button>
+        <a class="navbar-signup-button" href="/signup/">Sign up</a>
       </div>
+    </nav>
 
-    </nav><!-- end .navbar -->
+    <section class="welcome">
+      <div class="welcome-copy">
+        <h1 class="welcome-heading">Welcome to {{ APP_NAME }}!</h1>
+        <p class="welcome-subheading">The future of safe social media</p>
+      </div>
+      <img class="welcome-art" src="/static/graphics/rose-window.png" alt="">
+    </section>
 
+    <section class="welcome-know">
+      <h2 class="welcome-know-heading">Get to know {{ APP_NAME }}</h2>
+      <a class="welcome-about-button" href="/about/">About us</a>
+    </section>
 
-    <!-- ---- HERO SECTION ---- -->
-    <!-- The big banner at the top of the page with a background image area -->
-    <section class="hero-section">
-
-      <!-- The background image placeholder (light gray box) -->
-      <div class="hero-background-image">
-
-        <!-- The mountain / landscape image inside the hero -->
-        <img class="hero-placeholder-img" src="/static/graphics/Mass.jpg" alt="Hero background image">
-
-        <!-- Text overlaid on top of the hero image -->
-        <div class="hero-text-overlay">
-          <h1 class="hero-main-heading">Welcome To {{ APP_NAME }}!</h1>
-          <p class="hero-subheading">The Future of Safe Social Media</p>
-        </div>
-
-      </div><!-- end .hero-background-image -->
-
-    </section><!-- end .hero-section -->
-
-
-    <!-- ---- ABOUT US SECTION ---- -->
-    <!-- A simple content section below the hero -->
-    <section class="about-section">
-
-      <h2 class="about-section-heading">About Us:</h2>
-
-      <div class="about-content-grid">
-
-        <!-- Left text column -->
-        <div class="about-text-column">
-          <p class="about-paragraph">
-            {{ APP_NAME }} is built on the belief that online spaces should be safe,
-            respectful, and rooted in timeless values. We provide a platform
-            where communities can connect, share ideas, and grow — free from
-            the noise and negativity found elsewhere.
-          </p>
-          <p class="about-paragraph">
-            Whether you're looking to discuss faith, family, culture, or
-            current events, {{ APP_NAME }} gives you the tools to do it with people
-            who share your values.
-          </p>
-          <!-- A call-to-action button using the "in-between" style -->
-          <button class="btn-soft about-learn-more-button">Learn More</button>
-        </div>
-
-        <!-- Right decorative image placeholder column -->
-        <div class="about-image-column">
-          <div class="about-image-placeholder">
-            <!-- Simple image placeholder to fill the box -->
-            <img class="about-placeholder-img" src="" alt="About section image">
-          </div>
-        </div>
-
-      </div><!-- end .about-content-grid -->
-
-    </section><!-- end .about-section -->
-
-
-    <!-- ---- FOOTER ---- -->
-    <!-- The bottom strip of the page -->
-    <footer class="site-footer">
-      <p class="footer-copyright">2025 {{ APP_NAME }}. All rights reserved.</p>
-    </footer>
-
-  </div><!-- end #home-page -->
-
-
+  </div>
 
 </body>
 </html>

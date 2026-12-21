@@ -1,6 +1,6 @@
 /* ================================================
    WELCOME PAGE — welcome.css
-   Page-specific styles for the TradChat welcome/home page.
+   Page-specific styles for the welcome page.
    Global variables and shared button styles live in the master CSS.
    ================================================ */
 
@@ -54,15 +54,18 @@
    EXTRA BASE RESET
    ================================================ */
 
-/* Remove default margin and padding from everything */
 body, h1, h2, h3, p, ul, li {
   margin: 0;
   padding: 0;
 }
 
-/* Hide horizontal scrollbar while modal is open */
 body {
+  background: #ffffff;
+  height: auto;
+  min-height: 100vh;
+  display: block;
   overflow-x: hidden;
+  overflow-y: auto;
 }
 
 
@@ -321,6 +324,8 @@ body {
               opacity var(--transition-speed) ease;
   opacity: 1;
   filter: none;
+  min-height: 100vh;
+  background: #ffffff;
 }
 
 .home-page-blurred {
@@ -335,438 +340,162 @@ body {
 
 .navbar {
   width: 100%;
-  height: 80px; /* Reduced from 100px (20% smaller) */
-  background-color: var(--color-dark);
+  height: 72px;
+  background-color: #ffffff;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 24px;
+  padding: 0 56px;
+  box-sizing: border-box;
 }
 
 .navbar-brand {
   display: flex;
   align-items: center;
-  gap: 12px; /* Reduced from 16px */
+  gap: 12px;
+  min-width: 0;
 }
 
 .navbar-logo-img {
-  width: 38px; /* Reduced from 48px (20% smaller) */
-  height: 38px; /* Reduced from 48px (20% smaller) */
-  border-radius: 6px; /* Reduced from 8px */
+  width: 40px;
+  height: 40px;
+  border-radius: 0;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .navbar-brand-name {
   font-family: var(--font-heading);
-  font-size: 26px; /* Reduced from 32px (20% smaller) */
-  color: var(--color-light);
-  letter-spacing: 0.5px;
+  font-size: 28px;
+  color: #14224f;
+  letter-spacing: 0;
   font-weight: 700;
+  line-height: 1;
 }
 
 .navbar-button-group {
   display: flex;
   align-items: center;
-  gap: 10px; /* Reduced from 12px */
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.navbar-login-button,
+.navbar-signup-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
 }
 
 .navbar-login-button {
-  background-color: transparent;
-  color: var(--color-light);
-  border: 2px solid var(--color-medium);
-  padding: 10px 20px; /* Reduced from 12px 24px */
-  border-radius: 6px;
-  font-size: 13px; /* Reduced from 16px */
-  font-weight: 600;
-  cursor: pointer;
-  transition: all var(--transition-speed);
+  background-color: #ffffff;
+  color: #14224f;
+  border: 1.5px solid #14224f;
 }
 
 .navbar-login-button:hover {
-  background-color: var(--color-medium);
-  color: var(--color-dark);
+  background-color: #f3f5fa;
 }
 
 .navbar-signup-button {
-  background-color: var(--color-accent);
+  background-color: #b3202f;
   color: #ffffff;
-  padding: 10px 22px; /* Reduced from 12px 28px */
-  border-radius: 20px; /* Reduced from 24px */
-  font-size: 13px; /* Reduced from 16px */
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color var(--transition-speed);
+  border: 1.5px solid #b3202f;
 }
 
 .navbar-signup-button:hover {
-  background-color: #a06d08;
+  background-color: #961b28;
 }
 
 
 /* ================================================
-   HERO SECTION
+   WELCOME
    ================================================ */
 
-.hero-section {
-  width: 100%;
+.welcome {
   position: relative;
-}
-
-.hero-background-image {
-  width: 100%;
-  height: 280px;
-  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 440px;
+  background-color: #14224f;
   overflow: hidden;
 }
 
-.hero-placeholder-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  border-radius: 0; /* Removed border radius */
-}
-
-.hero-background-image::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(255, 255, 255, 0.3) 50%,
-    rgba(255, 255, 255, 0.5) 100%
-  );
-  pointer-events: none;
-}
-
-.hero-text-overlay {
-  position: absolute;
-  bottom: 32px;
-  left: 32px;
-}
-
-.hero-main-heading {
-  font-family: var(--font-heading);
-  font-size: 36px;
-  color: var(--color-light);
-  text-shadow: 1px 2px 8px rgba(255, 255, 255, 0.6);
-  margin-bottom: 6px;
-}
-
-.hero-subheading {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-light);
-  text-shadow: 1px 1px 4px rgba(255, 255, 255, 0.5);
-}
-
-
-/* ================================================
-   ABOUT US SECTION
-   ================================================ */
-
-.about-section {
-  padding: 48px 32px;
-  max-width: 960px;
-  margin: 0 auto;
-}
-
-.about-section-heading {
-  font-family: var(--font-heading);
-  font-size: 22px;
-  color: var(--color-dark);
-  margin-bottom: 24px;
-  border-bottom: 2px solid var(--color-medium);
-  padding-bottom: 10px;
-}
-
-.about-content-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 40px;
-  align-items: start;
-}
-
-.about-text-column {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.about-paragraph {
-  font-size: 15px;
-  line-height: 1.7;
-  color: var(--color-dark);
-}
-
-.about-learn-more-button {
-  align-self: flex-start;
-  background-color: var(--color-dark);
-  color: var(--color-light);
-  padding: 12px 28px;
-  font-size: 14px;
-  margin-top: 8px;
-}
-
-.about-learn-more-button:hover {
-  background-color: var(--color-accent);
-}
-
-.about-image-column {
-  width: 100%;
-}
-
-.about-image-placeholder {
-  width: 100%;
-  height: 200px;
-  background-color: #d0ccc8;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.about-image-placeholder svg {
-  width: 100%;
-  height: 100%;
-}
-
-
-/* ================================================
-   SIGNUP MODAL OVERLAY
-   The dark background that covers the whole screen
-   while the signup popup is visible.
-   ================================================ */
-
-.signup-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: var(--color-overlay);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  opacity: 1;
-  transition: opacity var(--transition-speed) ease;
-}
-
-.signup-modal-overlay-hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-
-
-/* ================================================
-   SIGNUP MODAL CARD
-   ================================================ */
-
-.signup-modal-card {
-  background-color: #ffffff;
-  padding: 40px 32px;
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  width: 100%;
-  max-width: 420px;
-  max-height: 90vh;
-  overflow-y: auto;
+.welcome-copy {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  animation: slide-up-fade-in 0.4s ease both;
+  z-index: 1;
+  max-width: 52%;
+  padding: 72px 56px;
+  box-sizing: border-box;
 }
 
-.signup-modal-close-x {
-  position: absolute;
-  top: 15px;
-  right: 15px;
-  width: 30px;
-  height: 30px;
-  border: none;
-  background: transparent;
-  color: var(--color-medium);
-  font-size: 24px;
-  font-weight: bold;
-  cursor: pointer;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color var(--transition-speed), color var(--transition-speed);
-}
-
-.signup-modal-close-x:hover {
-  background-color: var(--color-medium);
-  color: #ffffff;
-}
-
-
-/* ================================================
-   SIGNUP MODAL HEADING
-   ================================================ */
-
-.signup-modal-heading {
+.welcome-heading {
   font-family: var(--font-heading);
-  font-size: 24px;
-  color: var(--color-dark);
-  margin-bottom: 24px;
-  text-align: center;
+  font-size: clamp(42px, 4.8vw, 68px);
   font-weight: 700;
-}
-
-
-/* ================================================
-   SIGNUP MODAL FORM FIELDS
-   ================================================ */
-
-.signup-modal-field-group {
-  width: 100%;
-  margin-bottom: 16px;
-}
-
-.signup-modal-label {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-dark);
-  margin-bottom: 6px;
-}
-
-.signup-modal-input {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1.5px solid var(--color-medium);
-  border-radius: 12px;
-  font-family: var(--font-body);
-  font-size: 14px;
-  color: var(--color-dark);
-  background-color: #fafafa;
-  transition: border-color var(--transition-speed);
-  outline: none;
-}
-
-.signup-modal-input:focus {
-  border-color: var(--color-accent);
-}
-
-.signup-modal-password-wrapper {
-  position: relative;
-  width: 100%;
-  display: flex;
-  align-items: center;
-}
-
-.signup-modal-password-toggle {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  color: var(--color-medium);
-  cursor: pointer;
-  font-size: 16px;
-  padding: 4px;
-  border-radius: 4px;
-  transition: color var(--transition-speed);
-}
-
-.signup-modal-password-toggle:hover {
-  color: var(--color-dark);
-}
-
-/* ================================================
-   SIGNUP MODAL GENDER RADIO BUTTONS
-   ================================================ */
-
-.signup-modal-gender-group {
-  display: flex;
-  gap: 20px;
-  margin-top: 8px;
-}
-
-.signup-modal-radio-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--color-dark);
-}
-
-.signup-modal-radio {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--color-accent);
-}
-
-.signup-modal-radio-text {
-  font-size: 14px;
-}
-
-
-/* ================================================
-   SIGNUP MODAL SUBMIT BUTTON
-   ================================================ */
-
-.signup-modal-submit-button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 12px;
-  background-color: var(--color-dark);
+  line-height: 1.05;
   color: #ffffff;
+  margin: 0 0 18px;
+}
+
+.welcome-subheading {
+  font-family: var(--font-body);
+  font-size: clamp(16px, 1.6vw, 22px);
+  font-weight: 400;
+  color: #ffffff;
+  margin: 0;
+}
+
+
+
+
+/* ================================================
+   GET TO KNOW
+   ================================================ */
+
+.welcome-know {
+  background-color: #ffffff;
+  text-align: center;
+  padding: 92px 24px 128px;
+}
+
+.welcome-know-heading {
+  font-family: var(--font-heading);
+  font-size: clamp(32px, 3.6vw, 48px);
+  font-weight: 700;
+  color: #14224f;
+  margin: 0 0 36px;
+}
+
+.welcome-about-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 132px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 8px;
+  background-color: #14224f;
+  color: #ffffff;
+  font-family: var(--font-body);
   font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.5px;
-  border-radius: 12px;
-  border: none;
-  cursor: pointer;
-  transition: background-color var(--transition-speed);
+  text-decoration: none;
+  box-sizing: border-box;
 }
 
-.signup-modal-submit-button:hover {
-  background-color: var(--color-accent);
-}
-
-
-/* ================================================
-   SIGNUP MODAL ROW LAYOUT
-   ================================================ */
-
-.signup-modal-row {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.signup-modal-row .signup-modal-field-group {
-  flex: 1;
-  margin-bottom: 0;
-}
-
-.signup-modal-full-width {
-  width: 100%;
-}
-
-
-/* ================================================
-   FOOTER
-   ================================================ */
-
-.site-footer {
-  background-color: var(--color-dark);
-  color: var(--color-medium);
-  text-align: center;
-  padding: 20px 24px;
-  font-size: 13px;
-}
-
-.footer-copyright {
-  letter-spacing: 0.3px;
+.welcome-about-button:hover {
+  background-color: #0d1a3c;
 }
 
 
@@ -774,28 +503,39 @@ body {
    RESPONSIVE DESIGN
    ================================================ */
 
-@media (max-width: 640px) {
-
-  .about-content-grid {
-    grid-template-columns: 1fr;
+@media (max-width: 800px) {
+  .navbar {
+    height: 64px;
+    padding: 0 16px;
   }
 
-  .hero-main-heading {
-    font-size: 26px;
+  .navbar-brand-name {
+    font-size: 22px;
   }
 
-  .hero-background-image {
-    height: 200px;
+  .navbar-login-button,
+  .navbar-signup-button {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 14px;
   }
 
-  .hero-text-overlay {
-    bottom: 20px;
-    left: 20px;
+  .welcome {
+    min-height: 300px;
+  }
+
+  .welcome-copy {
+    max-width: 100%;
+    padding: 48px 20px;
+  }
+
+
+  .welcome-know {
+    padding: 64px 20px 88px;
   }
 
   .login-modal-card {
     margin: 0 16px;
     padding: 36px 24px 32px 24px;
   }
-
 }
