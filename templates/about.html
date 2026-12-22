@@ -17,12 +17,14 @@
 
       <div class="about-copy">
         <h1 id="about-heading">About us</h1>
-        <p><strong>Friends, Catholic community for young people — this is just placeholder text.</strong></p>
-        <p>
-          Add the final community introduction here. This area can include details about the
-          community and what members can expect.
-        </p>
-        <p>Special thanks to the people who helped with this project.</p>
+        <p><span data-full-about>{{ APP_NAME }} is a community messaging platform built for young traditional Catholics
+            and their friends who want real conversation without the noise of mainstream social media. We designed it to
+            be a safe, clean space from the ground up—no intrusive ads, no addictive algorithms, and no endless feeds
+            competing for your attention. Conversations are kept organized through dedicated rooms, guilds, and direct
+            messages, while light moderation and built-in parental controls help keep the environment respectful and
+            trustworthy without hovering over every message. More than just a place to catch up, it’s a space to build
+            and grow real friendships, launch projects, and shape lasting communities of your own.</span> <button
+            class="about-expand-button" type="button">Expand</button></p>
       </div>
     </div>
 
@@ -30,23 +32,25 @@
 
     <div class="team-grid">
       <article class="team-card">
-        <div class="wireframe-placeholder portrait-placeholder" aria-label="Michael portrait placeholder">
-          <span></span>
-          <span></span>
-        </div>
+        <img src="/static/profile-pictures/michael-About.png" alt="Michael" class="portrait-placeholder team-portrait">
         <h3>Michael</h3>
         <p class="team-role">Founder &amp; Lead Developer</p>
-        <p>This is a spot for a short blurb about Michael. Add a brief description of his role and contribution to the community.</p>
+        <p class="team-bio" data-full-bio>Michael has been a sedevacantist since he was 8, when his parents left the
+          Novus Ordo, and is currently working toward a master’s in Computer Science. He started {{ APP_NAME }} because
+          the sede community genuinely needs a safe, clean space of its own to connect without the noise of mainstream
+          platforms. His main goal is simply to give young people and families a trustworthy place where they can build
+          real friendships and grow together.</p>
+        <button class="see-more-button" type="button" hidden>See more</button>
       </article>
 
       <article class="team-card">
-        <div class="wireframe-placeholder portrait-placeholder" aria-label="Julianne portrait placeholder">
-          <span></span>
-          <span></span>
-        </div>
+        <img src="/static/profile-pictures/Julianne-About.jpeg" alt="Julianne"
+          class="portrait-placeholder team-portrait">
         <h3>Julianne</h3>
         <p class="team-role">Lead Designer</p>
-        <p>These are words that can convey a message through a name.</p>
+        <p class="team-bio" data-full-bio>Julianne loves meeting new friends on {{ APP_NAME }}, and enjoyed learning how
+          to make wireframes to help redesign the website.</p>
+        <button class="see-more-button" type="button" hidden>See more</button>
       </article>
 
       <article class="team-card">
@@ -60,13 +64,17 @@
       </article>
 
       <article class="team-card">
-        <div class="wireframe-placeholder portrait-placeholder" aria-label="Benjamin portrait placeholder">
-          <span></span>
-          <span></span>
-        </div>
+        <img src="/static/profile-pictures/Benjamin-About.jpg" alt="Benjamin"
+          class="portrait-placeholder team-portrait">
         <h3>Benjamin</h3>
         <p class="team-role">Frontend Developer</p>
-        <p>These are words that can convey a message through a name.</p>
+        <p class="team-bio" data-full-bio>Benjamin was born and raised in the sedevacantist faith and serves at his
+          small mission church under the patronage of St. Gertrude the Great. Outside of work and his service to the
+          Church, Benjamin enjoys solving Rubik’s Cubes and developing games through his studio, CubeMan Games. Benjamin
+          is also helping develop the front end of {{ APP_NAME }}, with the goal of providing a safe and welcoming
+          environment where sedevacantists can connect, communicate, and build friendships with others around the world.
+        </p>
+        <button class="see-more-button" type="button" hidden>See more</button>
       </article>
 
       <article class="team-card">
@@ -81,4 +89,19 @@
     </div>
   </section>
 </main>
+
+<div class="team-bio-modal" role="dialog" aria-modal="true" aria-labelledby="team-bio-modal-title" hidden>
+  <div class="team-bio-modal__backdrop" data-close-modal></div>
+  <section class="team-bio-modal__card">
+    <button class="team-bio-modal__close" type="button" aria-label="Close" data-close-modal>&times;</button>
+    <img class="team-bio-modal__portrait" src="" alt="">
+    <h2 id="team-bio-modal-title"></h2>
+    <p class="team-bio-modal__text"></p>
+    <button class="see-less-button" type="button" data-close-modal>See less</button>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/javascript/about.js"></script>
 {% endblock %}
