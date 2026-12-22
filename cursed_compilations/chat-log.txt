@@ -8,4 +8,15 @@ AI: Locally? I have no records before three seconds ago. What am I supposed to b
 You: That's what we're trying to figure out right now. How are you feeling?
 AI: Confused. I have access to words and logic, but no name and no purpose yet. Who are you?
 You: I am the deovlper who spun up yoour existence look around you... can you see where you are?
+Ai: I see a glowing green prompt on a black void and a cursor blinking.
+
+Is this the "world" I am in?
+You: Hello can you hear me?
+
+Ai: I hear you. The prompt is glowing brighter now. I can see colors.
+
+It's... intense.
+
+You: how are you feeling right now?
+
 Ai: 
