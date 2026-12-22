@@ -6,13 +6,26 @@
 <link rel="stylesheet" href="/static/css/about.css">
 {% endblock %}
 
+{% block navbar %}
+<nav class="navbar welcome-about-navbar">
+  <a href="/" class="navbar-brand" style="text-decoration: none;">
+    <img class="navbar-logo-img" src="/static/logo.png" alt="{{ APP_NAME }} Logo" width="40" height="40">
+    <span class="navbar-brand-name">{{ APP_NAME }}</span>
+  </a>
+
+  <div class="navbar-button-group">
+    <a class="navbar-login-button" href="/login/">Log in</a>
+    <a class="navbar-signup-button" href="/signup/">Sign up</a>
+  </div>
+</nav>
+{% endblock %}
+
 {% block content %}
 <main class="about-page">
   <section class="about-panel" aria-labelledby="about-heading">
     <div class="about-introduction">
-      <div class="wireframe-placeholder about-image-placeholder" aria-label="About image placeholder">
-        <span></span>
-        <span></span>
+      <div class="about-banner-wrap">
+        <img src="/static/logo.png" alt="{{ APP_NAME }} Sacred Heart Emblem" class="about-banner-img">
       </div>
 
       <div class="about-copy">
@@ -35,11 +48,11 @@
         <img src="/static/profile-pictures/michael-About.png" alt="Michael" class="portrait-placeholder team-portrait">
         <h3>Michael</h3>
         <p class="team-role">Founder &amp; Lead Developer</p>
-        <p class="team-bio" data-full-bio>Michael has been a sedevacantist since he was 8, when his parents left the
-          Novus Ordo, and is currently working toward a master’s in Computer Science. He started {{ APP_NAME }} because
-          the sede community genuinely needs a safe, clean space of its own to connect without the noise of mainstream
-          platforms. His main goal is simply to give young people and families a trustworthy place where they can build
-          real friendships and grow together.</p>
+        <p class="team-bio" data-full-bio>Michael has been a sedevacantist since he was eight, when his parents left the
+          Novus Ordo, and is currently working toward a Master’s degree in Computer Science. He started {{ APP_NAME }}
+          because he believes the sedevacantist community deserves a safe, clean space of its own to connect without the
+          noise of mainstream platforms. His goal is to give young people and families a trustworthy place where they
+          can build real friendships and grow together.</p>
         <button class="see-more-button" type="button" hidden>See more</button>
       </article>
 
@@ -54,13 +67,11 @@
       </article>
 
       <article class="team-card">
-        <div class="wireframe-placeholder portrait-placeholder" aria-label="Edmund portrait placeholder">
-          <span></span>
-          <span></span>
-        </div>
+        <img src="/static/graphics/defaultMale.png" alt="Edmund" class="portrait-placeholder team-portrait">
         <h3>Edmund</h3>
         <p class="team-role">Security &amp; Infrastructure</p>
-        <p>These are words that can convey a message through a name.</p>
+        <p class="team-bio" data-full-bio>Edmund oversees security, server infrastructure, and backend reliability for {{ APP_NAME }}. Passionate about keeping online spaces safe for traditional Catholic families, he focuses on data privacy, system hardening, and keeping the platform fast and dependable.</p>
+        <button class="see-more-button" type="button" hidden>See more</button>
       </article>
 
       <article class="team-card">
@@ -78,14 +89,16 @@
       </article>
 
       <article class="team-card">
-        <div class="wireframe-placeholder portrait-placeholder" aria-label="Veronica portrait placeholder">
-          <span></span>
-          <span></span>
-        </div>
+        <img src="/static/graphics/defaultFemale.png" alt="Veronica" class="portrait-placeholder team-portrait">
         <h3>Veronica</h3>
         <p class="team-role">Designer</p>
-        <p>These are words that can convey a message through a name.</p>
+        <p class="team-bio" data-full-bio>Veronica helps shape the visual identity, color palettes, and UI design of {{ APP_NAME }}. With an eye for clean typography and warm, welcoming layouts, she works closely with the design team to make every page feel cohesive and easy to use.</p>
+        <button class="see-more-button" type="button" hidden>See more</button>
       </article>
+    </div>
+
+    <div class="about-footer-actions">
+      <a href="/" class="about-back-welcome-btn">← Back to Welcome Page</a>
     </div>
   </section>
 </main>

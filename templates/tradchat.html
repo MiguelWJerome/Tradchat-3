@@ -26,71 +26,29 @@
 
   <style>
     :root {
-      --color-light : {
-          {
-          color_dark if dark_mode else color_light
-        }
-      }
-
-      ;
-
-      --color-medium : {
-          {
-          color_medium
-        }
-      }
-
-      ;
-
-      --color-dark : {
-          {
-          color_light if dark_mode else color_dark
-        }
-      }
-
-      ;
-
-      --body-bg : {
-          {
-          theme if (is_solid_color or (theme and theme.startswith ('#'))) else "url(/static/themes/"~(theme or "default")~"/background.jpg) center/cover"
-        }
-      }
-
-      ;
-
-      --card-alpha : {
-          {
-          card_alpha
-        }
-      }
-
-      ;
-      --card-bg : rgba(255, 255, 255, var(--card-alpha));
+      --color-light  : {{ color_dark if dark_mode else color_light }};
+      --color-medium : {{ color_medium }};
+      --color-dark   : {{ color_light if dark_mode else color_dark }};
+      --body-bg      : {{ theme if (is_solid_color or (theme and theme.startswith('#'))) else "url(/static/themes/" ~ (theme or "default") ~ "/background.jpg) center/cover no-repeat" }};
+      --card-alpha   : {{ card_alpha }};
+      --card-bg      : rgba(255, 255, 255, var(--card-alpha));
       --card-bg-strong: rgba(255, 255, 255, min(1, calc(var(--card-alpha) + 0.08)));
-      --text-ink : #1f2937;
-      --text-muted : #6b7280;
+      --text-ink     : #1f2937;
+      --text-muted   : #6b7280;
       --border-subtle: rgba(15, 23, 42, 0.14);
 
-      --color-accent : #C0392B;
-      /* classic trading-floor red accent */
-      --color-panel : #DAD4CA;
-      /* warmer panel background */
-      --color-border : #9E9589;
-      /* border / divider tone    */
+      --color-accent : #C0392B;   /* classic trading-floor red accent */
+      --color-panel  : #DAD4CA;   /* warmer panel background */
+      --color-border : #9E9589;   /* border / divider tone    */
 
-      --font-display : 'Playfair Display',
-      sans-serif;
-      --font-body : 'DM Sans',
-      sans-serif;
+      --font-display : 'Playfair Display', sans-serif;
+      --font-body    : 'DM Sans', sans-serif;
 
-      --radius-soft : 999px;
-      /* pill / bubbly shape     */
-      --radius-sharp : 0px;
-      /* sharp rectangular shape */
-      --radius-card : 6px;
-      /* cards and panels        */
+      --radius-soft  : 999px;     /* pill / bubbly shape     */
+      --radius-sharp : 0px;       /* sharp rectangular shape */
+      --radius-card  : 6px;       /* cards and panels        */
 
-      --transition : 0.18s ease;
+      --transition   : 0.18s ease;
     }
 
     /* ---- Universal Reset ---- */

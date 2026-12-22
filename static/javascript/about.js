@@ -32,11 +32,18 @@
   const aboutExpand = document.querySelector('.about-expand-button');
   const aboutBio = document.querySelector('[data-full-about]');
   if (aboutExpand && aboutBio) {
+    const fullAboutText = aboutBio.textContent.trim();
+    const halfIdx = Math.floor(fullAboutText.length * 0.5);
+    const cutIdx = fullAboutText.lastIndexOf(' ', halfIdx);
+    aboutBio.textContent = (cutIdx > 0 ? fullAboutText.slice(0, cutIdx) : fullAboutText.slice(0, halfIdx)) + '...';
+
     aboutExpand.addEventListener('click', () => {
       previousFocus = document.activeElement;
       modalTitle.textContent = 'About us';
-      modalText.textContent = aboutBio.textContent.trim();
-      modalPortrait.hidden = true;
+      modalText.textContent = fullAboutText;
+      modalPortrait.hidden = false;
+      modalPortrait.src = '/static/logo.png';
+      modalPortrait.alt = 'Sacred Heart Emblem';
       modal.hidden = false;
       document.body.style.overflow = 'hidden';
       modal.querySelector('.see-less-button').focus();

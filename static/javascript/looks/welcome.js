@@ -53,12 +53,15 @@ document.addEventListener("DOMContentLoaded", function() {
     function showArt() {
       Art.classList.add("is-loaded");
     }
-    if (heroArt.complete && heroArt.naturalWidth > 0) {
+    if (Art.complete && Art.naturalWidth > 0) {
       showArt();
     } else {
       Art.addEventListener("load", showArt);
     }
   }
+
+  // Automatically open the login modal when the Welcome page loads
+  openLoginModal();
 
   const loginForm = document.getElementById("login-form");
   if (loginForm) {

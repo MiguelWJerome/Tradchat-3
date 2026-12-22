@@ -1606,10 +1606,6 @@ def logout():
     session.pop('password', None)
     return render_template('logout.html')
 
-@app.route('/about/')
-def about():
-    return render_template('about.html')
-
 @app.route('/signup/')
 def signup():
     return render_template('signup.html')
@@ -3535,21 +3531,24 @@ def report_page():
 
 
 @app.route('/about/')
-@app.route('/about')
 def about():
     try:
         username = session.get('username')
         password = session.get('password')
-        if not username or not check_credentials(username, password):
-            return redirect('/')
+        logged_in = bool(username and check_credentials(username, password))
 
-        theme_info = db_sql("SELECT theme, is_solid_color FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
-        theme = theme_info[0][0] if theme_info else 'classic'
-        is_solid_color = bool(theme_info[0][1]) if (theme_info and len(theme_info[0]) > 1 and theme_info[0][1]) else (theme.startswith('#') if theme else False)
+        if logged_in:
+            theme_info = db_sql("SELECT theme, is_solid_color FROM accounts WHERE username = ?;", 'accounts', params=[username], chat_room=False)
+            theme = theme_info[0][0] if theme_info else 'classic'
+            is_solid_color = bool(theme_info[0][1]) if (theme_info and len(theme_info[0]) > 1 and theme_info[0][1]) else (theme.startswith('#') if theme else False)
+        else:
+            theme = 'classic'
+            is_solid_color = False
+
         colors = get_theme_colors(theme, is_solid_color)
 
         has_unseen_actions = False
-        if is_admin(username):
+        if logged_in and is_admin(username):
             res = db_sql("SELECT sub_tabs FROM unseen_admin_actions WHERE LOWER(username) = LOWER(?);", 'accounts', params=[username], chat_room=False)
             sub_tabs = res[0][0] if res else ''
             unseen_sub_tabs_list = [t for t in sub_tabs.split('$$') if t] if sub_tabs else []
@@ -3563,7 +3562,7 @@ def about():
             color_medium=colors['color_medium'],
             color_light=colors['color_light'],
             active_page='about',
-            is_admin_user=is_admin(username),
+            is_admin_user=is_admin(username) if logged_in else False,
             has_unseen_actions=has_unseen_actions
         )
     except Exception as e:
