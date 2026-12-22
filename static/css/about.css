@@ -1,0 +1,172 @@
+.about-page {
+  min-height: calc(100vh - 80px);
+  padding: 34px 24px 48px;
+  box-sizing: border-box;
+  background: #e8e8e8;
+  color: #151515;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+body.about-scroll-page {
+  height: auto !important;
+  min-height: 100vh;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+body.about-scroll-page .app-shell {
+  min-height: 100vh;
+  height: auto;
+}
+
+.about-panel {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 24px 58px 48px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #aaa;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.about-introduction {
+  display: grid;
+  grid-template-columns: 205px 1fr;
+  gap: 32px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+
+.wireframe-placeholder {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #777;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.wireframe-placeholder span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 142%;
+  height: 1px;
+  background: #555;
+  transform-origin: center;
+}
+
+.wireframe-placeholder span:first-child {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.wireframe-placeholder span:last-child {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.about-image-placeholder {
+  width: 205px;
+  height: 260px;
+}
+
+.about-copy h1 {
+  margin: 18px 0 18px;
+  font-size: 23px;
+  font-weight: 400;
+}
+
+.about-copy p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.18;
+}
+
+.team-heading {
+  margin: 0 0 16px;
+  text-align: center;
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  font-size: 28px;
+  font-weight: 400;
+}
+
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px 22px;
+  align-items: stretch;
+}
+
+.team-card {
+  min-height: 240px;
+  padding: 16px 14px 12px;
+  border: 1px solid #777;
+  background: #fff;
+  text-align: center;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 1.12;
+}
+
+.team-card p {
+  margin: 4px 0 0;
+}
+
+.portrait-placeholder {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+}
+
+.team-card h3 {
+  margin: 4px 0 2px;
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.team-role {
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .about-panel {
+    padding: 24px 28px 40px;
+  }
+
+  .about-introduction {
+    grid-template-columns: 180px 1fr;
+  }
+
+  .about-image-placeholder {
+    width: 180px;
+  }
+}
+
+@media (max-width: 620px) {
+  .about-page {
+    padding: 20px 12px 36px;
+  }
+
+  .about-panel {
+    padding: 20px 18px 32px;
+  }
+
+  .about-introduction {
+    grid-template-columns: 1fr;
+  }
+
+  .about-image-placeholder {
+    width: 100%;
+    height: 240px;
+  }
+
+  .team-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 430px) {
+  .team-grid {
+    grid-template-columns: 1fr;
+  }
+}

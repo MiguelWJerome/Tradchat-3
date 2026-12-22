@@ -1606,6 +1606,13 @@ def logout():
     session.pop('password', None)
     return render_template('logout.html')
 
+@app.route('/about/')
+def about():
+    return render_template('about.html')
+
+@app.route('/signup/')
+def signup():
+    return render_template('signup.html')
 
 @app.route('/home/')
 def home():
