@@ -60,7 +60,7 @@ body, h1, h2, h3, p, ul, li {
 }
 
 body {
-  background: url(/static/graphics/about-bg.jpg) center/cover no-repeat fixed !important;
+  background: url(/static/Signed-Out-Background-Picture.png) center/cover no-repeat fixed !important;
   height: auto;
   min-height: 100vh;
   display: block;

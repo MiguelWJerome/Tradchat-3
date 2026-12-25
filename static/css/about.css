@@ -249,7 +249,7 @@ body.about-scroll-page {
   min-height: 100vh;
   overflow-x: hidden !important;
   overflow-y: auto !important;
-  background: url(/static/graphics/about-bg.jpg) center/cover no-repeat fixed !important;
+  background: url(/static/Signed-Out-Background-Picture.png) center/cover no-repeat fixed !important;
 }
 
 body.about-scroll-page::before {
@@ -569,22 +569,24 @@ body.about-scroll-page .app-shell {
   right: 18px;
   width: 36px;
   height: 36px;
-  border: none;
-  background: transparent;
-  color: #2c2416;
-  font-size: 29px;
-  font-weight: bold;
+  padding: 0;
+  border: none !important;
+  background: transparent !important;
+  color: #2c2416 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  user-select: none;
   cursor: pointer;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.3s, color 0.3s;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 .team-bio-modal__close:hover {
-  background: #b8a99a;
-  color: #fff;
+  background: #b8a99a !important;
+  color: #fff !important;
 }
 
 .team-bio-modal__portrait {

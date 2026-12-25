@@ -259,8 +259,6 @@ The admins can publish news articles, events, and ads here
 
 Major To-Dos:
 
-Add Sign-Up Page
-Revamp Welcome Page
 Set up event system
 get gif database full
 - emtional gifs (to display emotino like anger annoyance, happy funncy)

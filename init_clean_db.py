@@ -90,7 +90,8 @@ def init_all():
             last_login_date TEXT,
             is_solid_color INTEGER DEFAULT 0,
             card_opacity INTEGER DEFAULT 85,
-            dark_mode INTEGER DEFAULT NULL
+            dark_mode INTEGER DEFAULT NULL,
+            community_group TEXT DEFAULT ''
         );
     """)
 

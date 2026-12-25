@@ -1048,7 +1048,8 @@ try:
             'last_login_date': "TEXT DEFAULT ''",
             'is_solid_color': 'BOOLEAN DEFAULT 0',
             'card_opacity': 'INTEGER DEFAULT 85',
-            'dark_mode': 'INTEGER DEFAULT NULL'
+            'dark_mode': 'INTEGER DEFAULT NULL',
+            'community_group': "TEXT DEFAULT ''"
         }
         for col, definition in new_cols.items():
             if col not in columns:
@@ -1609,6 +1610,93 @@ def logout():
 @app.route('/signup/')
 def signup():
     return render_template('signup.html')
+
+
+@app.route('/api/signup/', methods=['POST'])
+def api_signup():
+    try:
+        data = request.get_json(silent=True) or request.form or {}
+        required_fields = ('username', 'password', 'first_name', 'last_name', 'email', 'dob', 'gender')
+        if not isinstance(data, dict) or not all(isinstance(data.get(k), str) and data.get(k).strip() for k in required_fields):
+            return {"status": "error", "message": "Please fill in all required fields."}, 400
+
+        raw_username = remove_go_spaces(data['username'].strip())
+        safe_username = re.sub(r'[^a-zA-Z0-9_-]', '', raw_username)
+        if not safe_username or safe_username != raw_username:
+            return {"status": "error", "message": "Username may only contain letters, numbers, underscores, and hyphens."}, 400
+
+        gender = data['gender'].strip().lower()
+        if gender not in ('male', 'female'):
+            return {"status": "error", "message": "Please select Male or Female."}, 400
+
+        community_group = str(data.get('community_group') or '').strip()
+        other_group = str(data.get('other_group') or '').strip()
+        if community_group.lower() == 'other':
+            community_group = other_group
+        if not community_group:
+            return {"status": "error", "message": "Please select your community group or specify your parish."}, 400
+        community_group = community_group[:120]
+
+        clean_username = remove_go_spaces(safe_username.lower())
+        query_result = db_sql("SELECT username FROM accounts;", 'accounts', chat_room=False)
+        existing_usernames = [remove_go_spaces(row[0].lower()) for row in query_result]
+        if clean_username in existing_usernames:
+            return {"status": "error", "message": "That username is already taken."}, 409
+
+        password = remove_go_spaces(data['password'])
+        if len(password) < 4:
+            return {"status": "error", "message": "Password must be at least 4 characters."}, 400
+        hashed_password = hash_password(password)
+        first_name = remove_go_spaces(data['first_name'].strip())
+        last_name = remove_go_spaces(data['last_name'].strip())
+        email = remove_go_spaces(data['email'].strip())
+        dob = data['dob'].strip()
+
+        ip = request.headers.get('X-Forwarded-For', request.remote_addr or '127.0.0.1').split(',')[0].strip()
+        loc = get_location_data(ip)
+
+        now = datetime.datetime.now()
+        now_str = now.strftime('%Y-%m-%d %H:%M:%S')
+        today_str = now.strftime('%Y-%m-%d')
+        db_sql(
+            """INSERT INTO accounts (username, password, first_name, last_name, email, dob, gender, community_group, theme, room, dms, show_location, latitude, longitude, city, state, country, friends, last_seen, last_login_date, pl_read_dms)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1);""",
+            'accounts',
+            params=[safe_username, hashed_password, first_name, last_name, email, dob, gender, community_group, 'classic', 'mainroom', '1-2', 1, loc['latitude'], loc['longitude'], loc['city'], loc['state'], loc['country'], '', now_str, today_str],
+            chat_room=False
+        )
+
+        new_id = str(find_account_id_or_password_or_gender(safe_username, 'id'))
+        server_row = db_sql("SELECT dms FROM accounts WHERE id = 1;", 'accounts', chat_room=False)
+        if server_row:
+            server_dms = split(server_row[0][0])
+            if new_id not in server_dms:
+                server_dms.append(new_id)
+                db_sql("UPDATE accounts SET dms = ? WHERE id = 1;", 'accounts', params=[join(server_dms)], chat_room=False)
+        admin_row = db_sql("SELECT dms FROM accounts WHERE id = 2;", 'accounts', chat_room=False)
+        if admin_row:
+            admin_dms = split(admin_row[0][0])
+            if new_id not in admin_dms:
+                admin_dms.append(new_id)
+                db_sql("UPDATE accounts SET dms = ? WHERE id = 2;", 'accounts', params=[join(admin_dms)], chat_room=False)
+
+        os.makedirs(config.AVATAR_FOLDER, exist_ok=True)
+        avatar_base = os.path.realpath(config.AVATAR_FOLDER)
+        avatar_dest = os.path.realpath(os.path.join(avatar_base, f'{safe_username}.png'))
+        if avatar_dest.startswith(avatar_base + os.sep):
+            shutil.copyfile(f'static/graphics/default{gender.capitalize()}.png', avatar_dest)
+
+        session['username'] = safe_username
+        session['password'] = hashed_password
+        return {
+            "status": "success",
+            "username": safe_username,
+            "password_token": hashed_password,
+            "redirect": "/home/"
+        }
+    except Exception as e:
+        print(f"Signup error: {e}")
+        return {"status": "error", "message": "Unable to create account right now."}, 500
 
 @app.route('/home/')
 def home():
@@ -4783,6 +4871,7 @@ def Recv(message, sid):
             Server.send(str(['Create Account Results', data['username'], 'Username Exists']), room=sid)
             return
 
+        gender = data['gender']
         # Check that gender is valid
         if gender not in ('male', 'female'):
             Server.send(str(['Create Account Results', '', 'Invalid Request']),room=sid)
@@ -4794,7 +4883,6 @@ def Recv(message, sid):
         last_name = remove_go_spaces(data['last_name'])
         email = remove_go_spaces(data['email'])
         dob = data['dob']
-        gender = data['gender']
 
         # Get IP and Fetch Location Data
         ip = Server.server.environ[sid].get('REMOTE_ADDR', '127.0.0.1')
